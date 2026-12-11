@@ -1,0 +1,135 @@
+{
+  "nodes": [
+    { "id": "st220-n220a", "stationId": "st220" },
+    { "id": "st220-n220b", "stationId": "st220" },
+    { "id": "st220-src1", "stationId": "st220", "source": true },
+    { "id": "st220-src2", "stationId": "st220", "source": true },
+    { "id": "st220-n201a", "stationId": "st220" },
+    { "id": "st220-n201b", "stationId": "st220" },
+    { "id": "st220-n202a", "stationId": "st220" },
+    { "id": "st220-n202b", "stationId": "st220" },
+    { "id": "st220-n203a", "stationId": "st220" },
+    { "id": "st220-n203b", "stationId": "st220" },
+    { "id": "st220-n203l", "stationId": "st220" },
+    { "id": "st220-n204a", "stationId": "st220" },
+    { "id": "st220-n204b", "stationId": "st220" },
+    { "id": "st220-n204l", "stationId": "st220" },
+    { "id": "st220-n205a", "stationId": "st220" },
+    { "id": "st220-n205b", "stationId": "st220" },
+    { "id": "st220-n211a", "stationId": "st220" },
+    { "id": "st220-n212a", "stationId": "st220" },
+    { "id": "st220-n110a", "stationId": "st220" },
+    { "id": "st220-n213a", "stationId": "st220" },
+    { "id": "st220-n213b", "stationId": "st220" },
+    { "id": "st220-n213l", "stationId": "st220" },
+    { "id": "st220-n214a", "stationId": "st220" },
+    { "id": "st220-n214b", "stationId": "st220" },
+    { "id": "st220-n214l", "stationId": "st220" },
+    { "id": "st220-n215a", "stationId": "st220" },
+    { "id": "st220-n221h", "stationId": "st220" },
+    { "id": "st220-n222h", "stationId": "st220" },
+    { "id": "st220-n10a", "stationId": "st220" },
+
+    { "id": "st110-n111a", "stationId": "st110" },
+    { "id": "st110-n111b", "stationId": "st110" },
+    { "id": "st110-n112a", "stationId": "st110" },
+    { "id": "st110-n112b", "stationId": "st110" },
+    { "id": "st110-n301a", "stationId": "st110" },
+    { "id": "st110-n301l", "stationId": "st110" },
+    { "id": "st110-n302a", "stationId": "st110" },
+    { "id": "st110-n303a", "stationId": "st110" },
+    { "id": "st110-n304a", "stationId": "st110" },
+    { "id": "st110-n304b", "stationId": "st110" },
+    { "id": "st110-n312a", "stationId": "st110" },
+    { "id": "st110-n312l", "stationId": "st110" },
+    { "id": "st110-n313a", "stationId": "st110" },
+    { "id": "st110-n313l", "stationId": "st110" },
+    { "id": "st110-n314a", "stationId": "st110" },
+    { "id": "st110-n314l", "stationId": "st110" },
+    { "id": "st110-n315a", "stationId": "st110" },
+    { "id": "st110-n315l", "stationId": "st110" }
+  ],
+  "equipment": [
+    { "id": "st220-eq-bus220-1", "name": "220kV I 母", "type": "busbar", "stationId": "st220", "voltageLevelId": "st220-v220", "fromNode": "st220-n220a", "toNode": "st220-n220a", "symbol": "busbar" },
+    { "id": "st220-eq-bus220-2", "name": "220kV II 母", "type": "busbar", "stationId": "st220", "voltageLevelId": "st220-v220", "fromNode": "st220-n220b", "toNode": "st220-n220b", "symbol": "busbar" },
+    { "id": "st220-eq-bus110", "name": "110kV 母线", "type": "busbar", "stationId": "st220", "voltageLevelId": "st220-v110", "fromNode": "st220-n110a", "toNode": "st220-n110a", "symbol": "busbar" },
+    { "id": "st220-eq-bus10", "name": "10kV 母线", "type": "busbar", "stationId": "st220", "voltageLevelId": "st220-v10", "fromNode": "st220-n10a", "toNode": "st220-n10a", "symbol": "busbar" },
+
+    { "id": "st220-eq-l201", "name": "220kV 东一线", "type": "line", "bayId": "st220-b201", "fromNode": "st220-src1", "toNode": "st220-n201a", "symbol": "line" },
+    { "id": "st220-eq-q201", "name": "201 断路器", "type": "breaker", "bayId": "st220-b201", "fromNode": "st220-n201a", "toNode": "st220-n201b", "statusPointNo": 1005, "symbol": "breaker" },
+    { "id": "st220-eq-ds201", "name": "2011 隔离开关", "type": "disconnector", "bayId": "st220-b201", "fromNode": "st220-n201b", "toNode": "st220-n220a", "symbol": "disconnector" },
+
+    { "id": "st220-eq-l202", "name": "220kV 东二线", "type": "line", "bayId": "st220-b202", "fromNode": "st220-src2", "toNode": "st220-n202a", "symbol": "line" },
+    { "id": "st220-eq-q202", "name": "202 断路器", "type": "breaker", "bayId": "st220-b202", "fromNode": "st220-n202a", "toNode": "st220-n202b", "statusPointNo": 2005, "symbol": "breaker" },
+    { "id": "st220-eq-ds202", "name": "2021 隔离开关", "type": "disconnector", "bayId": "st220-b202", "fromNode": "st220-n202b", "toNode": "st220-n220b", "symbol": "disconnector" },
+
+    { "id": "st220-eq-ds203", "name": "2031 隔离开关", "type": "disconnector", "bayId": "st220-b203", "fromNode": "st220-n220a", "toNode": "st220-n203a", "symbol": "disconnector" },
+    { "id": "st220-eq-q203", "name": "203 断路器", "type": "breaker", "bayId": "st220-b203", "fromNode": "st220-n203a", "toNode": "st220-n203b", "symbol": "breaker" },
+    { "id": "st220-eq-l203", "name": "220kV 出线一", "type": "line", "bayId": "st220-b203", "fromNode": "st220-n203b", "toNode": "st220-n203l", "symbol": "line" },
+
+    { "id": "st220-eq-ds204", "name": "2041 隔离开关", "type": "disconnector", "bayId": "st220-b204", "fromNode": "st220-n220b", "toNode": "st220-n204a", "symbol": "disconnector" },
+    { "id": "st220-eq-q204", "name": "204 断路器", "type": "breaker", "bayId": "st220-b204", "fromNode": "st220-n204a", "toNode": "st220-n204b", "symbol": "breaker" },
+    { "id": "st220-eq-l204", "name": "220kV 出线二", "type": "line", "bayId": "st220-b204", "fromNode": "st220-n204b", "toNode": "st220-n204l", "symbol": "line" },
+
+    { "id": "st220-eq-ds205a", "name": "2051 隔离开关", "type": "disconnector", "bayId": "st220-b205", "fromNode": "st220-n220a", "toNode": "st220-n205a", "symbol": "disconnector" },
+    { "id": "st220-eq-q205", "name": "220kV 母联断路器", "type": "breaker", "bayId": "st220-b205", "fromNode": "st220-n205a", "toNode": "st220-n205b", "statusPointNo": 3005, "symbol": "breaker" },
+    { "id": "st220-eq-ds205b", "name": "2052 隔离开关", "type": "disconnector", "bayId": "st220-b205", "fromNode": "st220-n205b", "toNode": "st220-n220b", "symbol": "disconnector" },
+
+    { "id": "st220-eq-pt206", "name": "220kV 母线PT", "type": "load", "bayId": "st220-b206", "fromNode": "st220-n220a", "toNode": "st220-n220a", "symbol": "meter", "decorative": true },
+
+    { "id": "st220-eq-ds211", "name": "2111 隔离开关", "type": "disconnector", "bayId": "st220-b211", "fromNode": "st220-n220a", "toNode": "st220-n211a", "symbol": "disconnector" },
+    { "id": "st220-eq-t211h", "name": "1 号主变（220/110）", "type": "transformer", "bayId": "st220-b211", "fromNode": "st220-n211a", "toNode": "st220-n110a", "symbol": "transformer3w" },
+
+    { "id": "st220-eq-ds212", "name": "2121 隔离开关", "type": "disconnector", "bayId": "st220-b212", "fromNode": "st220-n220b", "toNode": "st220-n212a", "symbol": "disconnector" },
+    { "id": "st220-eq-t212h", "name": "2 号主变（220/110）", "type": "transformer", "bayId": "st220-b212", "fromNode": "st220-n212a", "toNode": "st220-n110a", "symbol": "transformer3w" },
+
+    { "id": "st220-eq-ds213", "name": "2131 隔离开关", "type": "disconnector", "bayId": "st220-b213", "fromNode": "st220-n110a", "toNode": "st220-n213a", "symbol": "disconnector" },
+    { "id": "st220-eq-q213", "name": "213 断路器", "type": "breaker", "bayId": "st220-b213", "fromNode": "st220-n213a", "toNode": "st220-n213b", "symbol": "breaker" },
+    { "id": "st220-eq-l213", "name": "110kV 出线一", "type": "line", "bayId": "st220-b213", "fromNode": "st220-n213b", "toNode": "st220-n213l", "symbol": "line" },
+
+    { "id": "st220-eq-ds214", "name": "2141 隔离开关", "type": "disconnector", "bayId": "st220-b214", "fromNode": "st220-n110a", "toNode": "st220-n214a", "symbol": "disconnector" },
+    { "id": "st220-eq-q214", "name": "214 断路器", "type": "breaker", "bayId": "st220-b214", "fromNode": "st220-n214a", "toNode": "st220-n214b", "symbol": "breaker" },
+    { "id": "st220-eq-l214", "name": "110kV 出线二", "type": "line", "bayId": "st220-b214", "fromNode": "st220-n214b", "toNode": "st220-n214l", "symbol": "line" },
+
+    { "id": "st220-eq-q215", "name": "215 联络断路器", "type": "breaker", "bayId": "st220-b215", "fromNode": "st220-n110a", "toNode": "st220-n215a", "symbol": "breaker" },
+    { "id": "st220-eq-l215", "name": "110kV 联络线", "type": "line", "bayId": "st220-b215", "fromNode": "st220-n215a", "toNode": "st110-n111a", "symbol": "line" },
+
+    { "id": "st220-eq-t211l", "name": "1 号主变（110/10）", "type": "transformer", "bayId": "st220-b221", "fromNode": "st220-n110a", "toNode": "st220-n221h", "symbol": "transformer2w" },
+    { "id": "st220-eq-q221", "name": "221 低压侧断路器", "type": "breaker", "bayId": "st220-b221", "fromNode": "st220-n221h", "toNode": "st220-n10a", "symbol": "breaker" },
+
+    { "id": "st220-eq-t212l", "name": "2 号主变（110/10）", "type": "transformer", "bayId": "st220-b222", "fromNode": "st220-n110a", "toNode": "st220-n222h", "symbol": "transformer2w" },
+    { "id": "st220-eq-q222", "name": "222 低压侧断路器", "type": "breaker", "bayId": "st220-b222", "fromNode": "st220-n222h", "toNode": "st220-n10a", "symbol": "breaker" },
+
+    { "id": "st110-eq-bus110-1", "name": "110kV I 母", "type": "busbar", "stationId": "st110", "voltageLevelId": "st110-v110", "fromNode": "st110-n111a", "toNode": "st110-n111a", "symbol": "busbar" },
+    { "id": "st110-eq-bus110-2", "name": "110kV II 母", "type": "busbar", "stationId": "st110", "voltageLevelId": "st110-v110", "fromNode": "st110-n111b", "toNode": "st110-n111b", "symbol": "busbar" },
+    { "id": "st110-eq-bus10-1", "name": "10kV I 母", "type": "busbar", "stationId": "st110", "voltageLevelId": "st110-v10", "fromNode": "st110-n112a", "toNode": "st110-n112a", "symbol": "busbar" },
+    { "id": "st110-eq-bus10-2", "name": "10kV II 母", "type": "busbar", "stationId": "st110", "voltageLevelId": "st110-v10", "fromNode": "st110-n112b", "toNode": "st110-n112b", "symbol": "busbar" },
+
+    { "id": "st110-eq-q301", "name": "301 进线断路器", "type": "breaker", "bayId": "st110-b301", "fromNode": "st110-n111a", "toNode": "st110-n301a", "symbol": "breaker" },
+    { "id": "st110-eq-l301", "name": "110kV 进线", "type": "line", "bayId": "st110-b301", "fromNode": "st110-n301a", "toNode": "st110-n301l", "symbol": "line" },
+
+    { "id": "st110-eq-ds302", "name": "3021 隔离开关", "type": "disconnector", "bayId": "st110-b302", "fromNode": "st110-n111a", "toNode": "st110-n302a", "symbol": "disconnector" },
+    { "id": "st110-eq-t302", "name": "1 号主变（110/10）", "type": "transformer", "bayId": "st110-b302", "fromNode": "st110-n302a", "toNode": "st110-n112a", "symbol": "transformer2w" },
+
+    { "id": "st110-eq-ds303", "name": "3031 隔离开关", "type": "disconnector", "bayId": "st110-b303", "fromNode": "st110-n111b", "toNode": "st110-n303a", "symbol": "disconnector" },
+    { "id": "st110-eq-t303", "name": "2 号主变（110/10）", "type": "transformer", "bayId": "st110-b303", "fromNode": "st110-n303a", "toNode": "st110-n112b", "symbol": "transformer2w" },
+
+    { "id": "st110-eq-ds304a", "name": "3041 隔离开关", "type": "disconnector", "bayId": "st110-b304", "fromNode": "st110-n111a", "toNode": "st110-n304a", "symbol": "disconnector" },
+    { "id": "st110-eq-q304", "name": "110kV 分段断路器", "type": "breaker", "bayId": "st110-b304", "fromNode": "st110-n304a", "toNode": "st110-n304b", "symbol": "breaker" },
+    { "id": "st110-eq-ds304b", "name": "3042 隔离开关", "type": "disconnector", "bayId": "st110-b304", "fromNode": "st110-n304b", "toNode": "st110-n111b", "symbol": "disconnector" },
+
+    { "id": "st110-eq-q311", "name": "10kV 分段断路器", "type": "breaker", "bayId": "st110-b311", "fromNode": "st110-n112a", "toNode": "st110-n112b", "symbol": "breaker" },
+
+    { "id": "st110-eq-q312", "name": "312 断路器", "type": "breaker", "bayId": "st110-b312", "fromNode": "st110-n112a", "toNode": "st110-n312a", "symbol": "breaker" },
+    { "id": "st110-eq-l312", "name": "10kV 馈线一", "type": "line", "bayId": "st110-b312", "fromNode": "st110-n312a", "toNode": "st110-n312l", "symbol": "line" },
+
+    { "id": "st110-eq-q313", "name": "313 断路器", "type": "breaker", "bayId": "st110-b313", "fromNode": "st110-n112a", "toNode": "st110-n313a", "symbol": "breaker" },
+    { "id": "st110-eq-l313", "name": "10kV 馈线二", "type": "line", "bayId": "st110-b313", "fromNode": "st110-n313a", "toNode": "st110-n313l", "symbol": "line" },
+
+    { "id": "st110-eq-q314", "name": "314 断路器", "type": "breaker", "bayId": "st110-b314", "fromNode": "st110-n112b", "toNode": "st110-n314a", "symbol": "breaker" },
+    { "id": "st110-eq-l314", "name": "10kV 馈线三", "type": "line", "bayId": "st110-b314", "fromNode": "st110-n314a", "toNode": "st110-n314l", "symbol": "line" },
+
+    { "id": "st110-eq-q315", "name": "315 断路器", "type": "breaker", "bayId": "st110-b315", "fromNode": "st110-n112b", "toNode": "st110-n315a", "symbol": "breaker" },
+    { "id": "st110-eq-l315", "name": "10kV 馈线四", "type": "line", "bayId": "st110-b315", "fromNode": "st110-n315a", "toNode": "st110-n315l", "symbol": "line" }
+  ]
+}

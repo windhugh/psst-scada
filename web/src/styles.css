@@ -1,0 +1,112 @@
+:root {
+  --psst-bg: #0b1a2b;
+  --psst-panel: #12263d;
+  --psst-panel-2: #17324f;
+  --psst-primary: #1f6feb;
+  --psst-text: #d7e3f4;
+  --psst-muted: #7d93ad;
+  --psst-green: #2ea043;
+  --psst-gray: #8b949e;
+  --psst-yellow: #d29922;
+  --psst-red: #da3633;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #app { height: 100%; margin: 0; }
+
+body {
+  font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  background: var(--psst-bg);
+  color: var(--psst-text);
+}
+
+.page-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 14px;
+  color: #eaf2fb;
+}
+
+.panel {
+  background: var(--psst-panel);
+  border: 1px solid #1d3a5c;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.stat-card {
+  background: linear-gradient(135deg, #133052, #0f2138);
+  border: 1px solid #1f4a75;
+  border-radius: 8px;
+  padding: 16px;
+}
+.stat-card .label { color: var(--psst-muted); font-size: 13px; }
+.stat-card .value { font-size: 26px; font-weight: 600; margin-top: 6px; color: #eaf2fb; }
+.stat-card .value.green { color: var(--psst-green); }
+.stat-card .value.red { color: var(--psst-red); }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.el-table {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: #16324f;
+  --el-table-header-text-color: #cfe2f7;
+  --el-table-text-color: #d7e3f4;
+  --el-table-border-color: #1d3a5c;
+  --el-table-row-hover-bg-color: #1a3a5a;
+}
+
+.el-card {
+  --el-card-bg-color: var(--psst-panel);
+  --el-card-border-color: #1d3a5c;
+  color: var(--psst-text);
+}
+
+.el-dialog {
+  --el-dialog-bg-color: #12263d;
+  color: var(--psst-text);
+}
+
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  background-color: #0f2138 !important;
+  box-shadow: 0 0 0 1px #1f4a75 inset !important;
+}
+
+.el-input__inner,
+.el-textarea__inner {
+  color: #d7e3f4 !important;
+}
+
+.el-form-item__label { color: #a9bfd8 !important; }
+
+.el-menu {
+  border-right: none;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.status-dot.online { background: var(--psst-green); }
+.status-dot.offline { background: var(--psst-muted); }
+
+.mono { font-family: Consolas, "Courier New", monospace; }

@@ -1,0 +1,10 @@
+{
+  "id": "transformer",
+  "name": "主变间隔模板",
+  "description": "主变间隔：隔离开关 - 主变 - 低压侧断路器",
+  "equipment": [
+    { "type": "disconnector", "label": "高压侧隔离开关" },
+    { "type": "transformer", "label": "主变" },
+    { "type": "breaker", "label": "低压侧断路器" }
+  ]
+}

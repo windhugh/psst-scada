@@ -1,0 +1,8 @@
+{
+  "http": { "host": "0.0.0.0", "port": 18080 },
+  "ws": { "port": 18081 },
+  "web": { "dir": "web/dist" },
+  "db": { "path": "data/master.db", "historyDays": 30 },
+  "collect": { "defaultPeriodMs": 1000, "historyPeriodMs": 5000 },
+  "log": { "dir": "logs/master", "level": "info" }
+}

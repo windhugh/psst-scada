@@ -1,0 +1,7 @@
+{
+  "http": { "host": "0.0.0.0", "port": 18084 },
+  "modbus": { "host": "127.0.0.1", "port": 15020, "intervalMs": 1000 },
+  "mms": { "host": "127.0.0.1", "port": 11102 },
+  "privateFrame": { "host": "127.0.0.1", "port": 11103, "crc": true, "byteOrder": "little" },
+  "log": { "dir": "logs/sim", "level": "info" }
+}

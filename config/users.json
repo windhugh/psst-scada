@@ -1,0 +1,7 @@
+{
+  "users": [
+    { "username": "admin", "password": "admin123", "role": "admin", "displayName": "系统管理员" },
+    { "username": "operator", "password": "op123", "role": "operator", "displayName": "测试操作员" },
+    { "username": "viewer", "password": "view123", "role": "viewer", "displayName": "浏览用户" }
+  ]
+}

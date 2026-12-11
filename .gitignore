@@ -1,0 +1,10 @@
+build/
+web/node_modules/
+web/dist/
+data/
+logs/
+*.user
+*.user.*
+.vscode/
+.screenshots/
+aqtinstall.log

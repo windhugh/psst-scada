@@ -1,0 +1,10 @@
+{
+  "id": "feeder",
+  "name": "馈线间隔模板",
+  "description": "馈线间隔：断路器 - 线路",
+  "equipment": [
+    { "type": "disconnector", "label": "母线侧隔离开关" },
+    { "type": "breaker", "label": "馈线断路器" },
+    { "type": "line", "label": "馈线" }
+  ]
+}

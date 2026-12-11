@@ -1,0 +1,41 @@
+{
+  "channels": [
+    {
+      "id": "ch01",
+      "name": "内置 Modbus 仿真从站",
+      "protocol": "modbus",
+      "host": "127.0.0.1",
+      "port": 15020,
+      "timeoutMs": 1500,
+      "periodMs": 1000,
+      "retryMs": 5000,
+      "enabled": true,
+      "extra": {}
+    },
+    {
+      "id": "ch02",
+      "name": "内置压板监测 IED（DL/T 860 仿真）",
+      "protocol": "iec61850",
+      "host": "127.0.0.1",
+      "port": 102,
+      "timeoutMs": 4000,
+      "periodMs": 1000,
+      "retryMs": 5000,
+      "enabled": true,
+      "extra": { "mock": true },
+      "reportRcbs": [ "RPT_GGIO1", "RPT_MMXN1", "RPT_LPHD1" ]
+    },
+    {
+      "id": "ch03",
+      "name": "外部 IEC104 测试链路",
+      "protocol": "iec104",
+      "host": "127.0.0.1",
+      "port": 2404,
+      "timeoutMs": 3000,
+      "periodMs": 1000,
+      "retryMs": 5000,
+      "enabled": false,
+      "extra": {}
+    }
+  ]
+}

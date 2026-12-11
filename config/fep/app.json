@@ -1,0 +1,18 @@
+{
+  "http": { "host": "0.0.0.0", "port": 18082 },
+  "ws": { "port": 18083 },
+  "web": { "dir": "web/dist" },
+  "db": { "path": "data/fep.db", "historyDays": 7 },
+  "collect": { "defaultPeriodMs": 1000, "historyPeriodMs": 5000 },
+  "log": { "dir": "logs/fep", "level": "info" },
+  "iec104": {
+    "host": "0.0.0.0",
+    "port": 2404,
+    "commonAddress": 1,
+    "k": 12,
+    "w": 8,
+    "t1Ms": 15000,
+    "t2Ms": 10000,
+    "t3Ms": 20000
+  }
+}

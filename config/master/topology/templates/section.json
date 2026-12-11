@@ -1,0 +1,10 @@
+{
+  "id": "section",
+  "name": "分段间隔模板",
+  "description": "分段间隔：隔离开关 - 分段断路器 - 隔离开关",
+  "equipment": [
+    { "type": "disconnector", "label": "I 段侧隔离开关" },
+    { "type": "breaker", "label": "分段断路器" },
+    { "type": "disconnector", "label": "II 段侧隔离开关" }
+  ]
+}

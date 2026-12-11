@@ -1,0 +1,40 @@
+{
+  "channels": [
+    {
+      "id": "ch01",
+      "name": "装置模拟器 Modbus TCP",
+      "protocol": "modbus",
+      "host": "127.0.0.1",
+      "port": 15020,
+      "timeoutMs": 1500,
+      "periodMs": 1000,
+      "retryMs": 5000,
+      "enabled": true,
+      "extra": {}
+    },
+    {
+      "id": "ch02",
+      "name": "装置模拟器 MMS Mock",
+      "protocol": "mms",
+      "host": "127.0.0.1",
+      "port": 11102,
+      "timeoutMs": 1500,
+      "periodMs": 1000,
+      "retryMs": 5000,
+      "enabled": true,
+      "extra": {}
+    },
+    {
+      "id": "ch03",
+      "name": "装置模拟器 私有帧",
+      "protocol": "privateframe",
+      "host": "127.0.0.1",
+      "port": 11103,
+      "timeoutMs": 1500,
+      "periodMs": 1000,
+      "retryMs": 5000,
+      "enabled": true,
+      "extra": { "crc": true, "byteOrder": "little" }
+    }
+  ]
+}

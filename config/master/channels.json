@@ -1,0 +1,16 @@
+{
+  "channels": [
+    {
+      "id": "fep01",
+      "name": "前置机 01（IEC 104 控制站）",
+      "protocol": "iec104",
+      "host": "127.0.0.1",
+      "port": 2404,
+      "timeoutMs": 5000,
+      "periodMs": 1000,
+      "retryMs": 5000,
+      "enabled": true,
+      "extra": { "commonAddress": 1, "k": 12, "w": 8 }
+    }
+  ]
+}

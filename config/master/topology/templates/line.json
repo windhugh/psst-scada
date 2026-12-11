@@ -1,0 +1,11 @@
+{
+  "id": "line",
+  "name": "线路间隔模板",
+  "description": "出线间隔：隔离开关 - 断路器 - 隔离开关 - 线路",
+  "equipment": [
+    { "type": "disconnector", "label": "母线侧隔离开关" },
+    { "type": "breaker", "label": "断路器" },
+    { "type": "disconnector", "label": "线路侧隔离开关" },
+    { "type": "line", "label": "线路" }
+  ]
+}

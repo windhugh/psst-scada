@@ -1,0 +1,10 @@
+{
+  "id": "coupler",
+  "name": "母联间隔模板",
+  "description": "母联间隔：隔离开关 - 母联断路器 - 隔离开关",
+  "equipment": [
+    { "type": "disconnector", "label": "I 母侧隔离开关" },
+    { "type": "breaker", "label": "母联断路器" },
+    { "type": "disconnector", "label": "II 母侧隔离开关" }
+  ]
+}

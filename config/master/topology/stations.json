@@ -1,0 +1,75 @@
+[
+  {
+    "id": "st220",
+    "name": "城东变",
+    "order": 0,
+    "canvas": { "width": 1600, "height": 900 },
+    "voltageLevels": [
+      {
+        "id": "st220-v220",
+        "name": "220kV",
+        "band": 0,
+        "bays": [
+          { "id": "st220-b201", "name": "220kV 东一线", "type": "line", "order": 0, "templateId": "line" },
+          { "id": "st220-b202", "name": "220kV 东二线", "type": "line", "order": 1, "templateId": "line" },
+          { "id": "st220-b203", "name": "220kV 出线一", "type": "line", "order": 2, "templateId": "line" },
+          { "id": "st220-b204", "name": "220kV 出线二", "type": "line", "order": 3, "templateId": "line" },
+          { "id": "st220-b205", "name": "220kV 母联", "type": "coupler", "order": 4, "templateId": "coupler" },
+          { "id": "st220-b206", "name": "220kV 母线PT", "type": "pt", "order": 5 }
+        ]
+      },
+      {
+        "id": "st220-v110",
+        "name": "110kV",
+        "band": 1,
+        "bays": [
+          { "id": "st220-b211", "name": "1 号主变", "type": "transformer", "order": 0, "templateId": "transformer" },
+          { "id": "st220-b212", "name": "2 号主变", "type": "transformer", "order": 1, "templateId": "transformer" },
+          { "id": "st220-b213", "name": "110kV 出线一", "type": "line", "order": 2, "templateId": "line" },
+          { "id": "st220-b214", "name": "110kV 出线二", "type": "line", "order": 3, "templateId": "line" },
+          { "id": "st220-b215", "name": "110kV 联络线", "type": "line", "order": 4, "templateId": "line" }
+        ]
+      },
+      {
+        "id": "st220-v10",
+        "name": "10kV",
+        "band": 2,
+        "bays": [
+          { "id": "st220-b221", "name": "1 号主变低压侧", "type": "transformer", "order": 0, "templateId": "transformer" },
+          { "id": "st220-b222", "name": "2 号主变低压侧", "type": "transformer", "order": 1, "templateId": "transformer" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "st110",
+    "name": "城西变",
+    "order": 1,
+    "canvas": { "width": 1400, "height": 900 },
+    "voltageLevels": [
+      {
+        "id": "st110-v110",
+        "name": "110kV",
+        "band": 0,
+        "bays": [
+          { "id": "st110-b301", "name": "110kV 进线", "type": "line", "order": 0, "templateId": "line" },
+          { "id": "st110-b302", "name": "1 号主变", "type": "transformer", "order": 1, "templateId": "transformer" },
+          { "id": "st110-b303", "name": "2 号主变", "type": "transformer", "order": 2, "templateId": "transformer" },
+          { "id": "st110-b304", "name": "110kV 分段", "type": "section", "order": 3, "templateId": "section" }
+        ]
+      },
+      {
+        "id": "st110-v10",
+        "name": "10kV",
+        "band": 1,
+        "bays": [
+          { "id": "st110-b311", "name": "10kV 分段", "type": "section", "order": 0, "templateId": "section" },
+          { "id": "st110-b312", "name": "10kV 馈线一", "type": "feeder", "order": 1, "templateId": "feeder" },
+          { "id": "st110-b313", "name": "10kV 馈线二", "type": "feeder", "order": 2, "templateId": "feeder" },
+          { "id": "st110-b314", "name": "10kV 馈线三", "type": "feeder", "order": 3, "templateId": "feeder" },
+          { "id": "st110-b315", "name": "10kV 馈线四", "type": "feeder", "order": 4, "templateId": "feeder" }
+        ]
+      }
+    ]
+  }
+]

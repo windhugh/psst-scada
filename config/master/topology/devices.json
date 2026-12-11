@@ -1,0 +1,82 @@
+[
+  {
+    "id": "dev-st220-201-prt",
+    "name": "201 线路保护",
+    "type": "protection",
+    "stationId": "st220",
+    "bayId": "st220-b201",
+    "model": "线路保护装置",
+    "vendor": "示例厂商",
+    "symbol": "protection"
+  },
+  {
+    "id": "dev-st220-201-mes",
+    "name": "201 间隔测控",
+    "type": "measure",
+    "stationId": "st220",
+    "bayId": "st220-b201",
+    "model": "间隔测控装置",
+    "vendor": "示例厂商",
+    "symbol": "measure"
+  },
+  {
+    "id": "dev-st220-211-prt",
+    "name": "1 号主变保护",
+    "type": "protection",
+    "stationId": "st220",
+    "bayId": "st220-b211",
+    "model": "主变保护装置",
+    "vendor": "示例厂商",
+    "symbol": "protection"
+  },
+  {
+    "id": "dev-st220-rec",
+    "name": "220kV 故障录波",
+    "type": "recorder",
+    "stationId": "st220",
+    "bayId": "",
+    "model": "故障录波装置",
+    "vendor": "示例厂商",
+    "symbol": "recorder"
+  },
+  {
+    "id": "dev-st220-meter",
+    "name": "220kV 关口表",
+    "type": "meter",
+    "stationId": "st220",
+    "bayId": "",
+    "model": "关口计量表",
+    "vendor": "示例厂商",
+    "symbol": "meter"
+  },
+  {
+    "id": "dev-st110-301-prt",
+    "name": "301 线路保护",
+    "type": "protection",
+    "stationId": "st110",
+    "bayId": "st110-b301",
+    "model": "线路保护装置",
+    "vendor": "示例厂商",
+    "symbol": "protection"
+  },
+  {
+    "id": "dev-st110-auto",
+    "name": "110kV 备自投",
+    "type": "automation",
+    "stationId": "st110",
+    "bayId": "",
+    "model": "备自投装置",
+    "vendor": "示例厂商",
+    "symbol": "automation"
+  },
+  {
+    "id": "dev-st110-sec",
+    "name": "10kV 安稳装置",
+    "type": "automation",
+    "stationId": "st110",
+    "bayId": "",
+    "model": "安全稳定控制装置",
+    "vendor": "示例厂商",
+    "symbol": "automation"
+  }
+]
