@@ -1,13 +1,11 @@
 ﻿$ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $PSScriptRoot
-$QtDir = "C:\Qt\6.8.3\mingw_64"
-$MingwDir = "C:\Qt\Tools\mingw1310_64"
-$PythonScripts = "C:\Users\Dell\AppData\Local\Programs\Python\Python312\Scripts"
-$NodeDir = @("C:\Users\Dell\tools\node", "C:\Users\Dell\.cache\node20\node-v20.19.0-win-x64") |
-    Where-Object { Test-Path "$_\npm.cmd" } | Select-Object -First 1
+. "$PSScriptRoot\common.ps1"
 
-$env:Path = "$MingwDir\bin;$QtDir\bin;$PythonScripts;$NodeDir;$env:Path"
+if (-not $MingwDir) {
+    throw "未找到 MinGW 工具链，请设置环境变量 PSST_MINGW_DIR（例如 C:\Qt\Tools\mingw1310_64）。"
+}
 
 # 主站前端静态资源；缺失时自动构建
 if (-not (Test-Path "$Root\web\dist\index.html")) {

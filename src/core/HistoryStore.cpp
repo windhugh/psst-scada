@@ -40,6 +40,25 @@ bool HistoryStore::init(const QString &dbPath, QString *error)
 
 bool HistoryStore::createSchema(QString *error)
 {
+    // 数据库结构版本：升级时递增，并按版本执行增量迁移
+    static constexpr int kSchemaVersion = 1;
+
+    QSqlQuery ver(m_db);
+    if (!ver.exec(QStringLiteral("PRAGMA user_version")) || !ver.next()) {
+        if (error) *error = QStringLiteral("读取数据库版本失败: %1").arg(ver.lastError().text());
+        return false;
+    }
+    const int current = ver.value(0).toInt();
+    if (current > kSchemaVersion) {
+        if (error)
+            *error = QStringLiteral("数据库版本 %1 高于程序支持的版本 %2，请升级程序")
+                         .arg(current)
+                         .arg(kSchemaVersion);
+        return false;
+    }
+    if (current == kSchemaVersion)
+        return true;
+
     const QStringList ddl{
         QStringLiteral("CREATE TABLE IF NOT EXISTS point_def("
                        "point_no INTEGER PRIMARY KEY, name TEXT, type TEXT, channel_id TEXT,"
@@ -73,6 +92,13 @@ bool HistoryStore::createSchema(QString *error)
             return false;
         }
     }
+
+    QSqlQuery setVer(m_db);
+    if (!setVer.exec(QStringLiteral("PRAGMA user_version = %1").arg(kSchemaVersion))) {
+        if (error) *error = QStringLiteral("写入数据库版本失败: %1").arg(setVer.lastError().text());
+        return false;
+    }
+    PSST_LOG_INFO(QStringLiteral("数据库结构已升级到版本 %1").arg(kSchemaVersion));
     return true;
 }
 

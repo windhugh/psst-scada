@@ -33,10 +33,14 @@ private:
         QString loginTime;
     };
     struct Credential {
-        QString password;
+        QString passwordHash;   // 格式：pbkdf2-sha256$迭代次数$盐$派生密钥
         QString role;
         QString displayName;
     };
+
+    // 生成 PBKDF2-HMAC-SHA256 口令哈希（仅用于配置初始化与调试工具）
+    static QString makePasswordHash(const QString &password);
+    static bool verifyPassword(const QString &password, const QString &stored);
     QHash<QString, Credential> m_users;
     QHash<QString, Session> m_sessions;
 };

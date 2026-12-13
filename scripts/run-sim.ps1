@@ -1,6 +1,5 @@
 ﻿$Root = Split-Path -Parent $PSScriptRoot
-$QtDir = "C:\Qt\6.8.3\mingw_64"
-$env:Path = "$QtDir\bin;$env:Path"
+try { . "$PSScriptRoot\common.ps1" } catch { Write-Warning $_.Exception.Message }
 
 if (-not (Test-Path "$Root\build\psst-sim.exe")) {
     throw "未找到 build\psst-sim.exe，请先执行 scripts\build-all.ps1"

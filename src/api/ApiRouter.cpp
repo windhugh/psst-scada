@@ -17,6 +17,7 @@
 #include <QHttpServer>
 #include <QHttpServerRequest>
 #include <QHttpServerResponse>
+#include <QCoreApplication>
 #include <QHttpHeaders>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -185,7 +186,7 @@ void ApiRouter::registerSystemRoutes(QHttpServer *server)
                 {QStringLiteral("uptimeSec"), static_cast<qint64>(m_started.elapsed() / 1000)},
                 {QStringLiteral("wsClients"), m_ws->clientCount()},
                 {QStringLiteral("channelStats"), m_drivers->allStatistics()},
-                {QStringLiteral("version"), QStringLiteral("PSST 1.1.0")}
+                {QStringLiteral("version"), QStringLiteral("PSST %1").arg(QCoreApplication::applicationVersion())}
             };
             if (m_sim)
                 data.insert(QStringLiteral("sim"), m_sim->status());

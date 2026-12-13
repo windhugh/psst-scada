@@ -231,7 +231,7 @@ int main(int argc, char *argv[])
     PSST_LOG_INFO(QStringLiteral("HTTP 服务已启动: http://127.0.0.1:%1").arg(tcpServer.serverPort()));
     PSST_LOG_INFO(QStringLiteral("WebSocket: ws://127.0.0.1:%1/ws").arg(cfg.wsPort()));
     PSST_LOG_INFO(QStringLiteral("静态资源: %1 (%2 个文件)").arg(webDir).arg(staticFiles));
-    PSST_LOG_INFO(QStringLiteral("演示账号: admin/admin123, operator/op123, viewer/view123"));
+    PSST_LOG_INFO(QStringLiteral("账号信息来自 config/master/users.json，口令使用 PBKDF2 哈希校验"));
     PSST_LOG_INFO(QStringLiteral("按 Ctrl+C 退出"));
 
     return app.exec();

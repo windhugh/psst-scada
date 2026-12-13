@@ -1,0 +1,52 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: 安装 Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_mingw
+          modules: 'qthttpserver qtwebsockets'
+          cache: true
+
+      - name: 构建三进程
+        shell: pwsh
+        env:
+          PSST_QT_DIR: ${{ env.QT_ROOT_DIR }}/mingw_64
+        run: |
+          ./scripts/build-all.ps1
+
+      - name: 打包
+        shell: pwsh
+        env:
+          PSST_QT_DIR: ${{ env.QT_ROOT_DIR }}/mingw_64
+        run: |
+          ./scripts/package.ps1
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: psst-scada-windows
+          path: build/package
+          if-no-files-found: error

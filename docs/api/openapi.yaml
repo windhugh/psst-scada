@@ -1,0 +1,2242 @@
+openapi: 3.0.3
+info:
+  title: PSST SCADA API
+  version: 2.0.0
+  description: |
+    PSST 电力监控演示与规约测试系统的 HTTP REST API。
+
+    服务端口：
+    - 主站 psst-master：HTTP http://127.0.0.1:18080，WebSocket ws://127.0.0.1:18081
+    - 前置机 psst-fep：配置预留 HTTP 18082 / WebSocket 18083；当前 main_fep.cpp 仅启动 IEC 104 服务端 2404
+    - 独立装置模拟器 psst-sim：HTTP http://127.0.0.1:18084，无鉴权
+    - 单进程基线 psst：HTTP 18080 / WebSocket 18081，额外注册受鉴权的 /api/sim/*
+
+    除登录、登出、CSV 下载与模拟器 18084 外，接口均需 Bearer Token。
+    统一成功响应为 {"code":0,"message":"ok","data":...}；失败时 data 为 null。
+    WebSocket 不属于 OpenAPI 描述范围，事件类型与字段见 docs/api-reference.md 第 3 章。
+  contact:
+    name: PSST SCADA
+servers:
+  - url: http://127.0.0.1:18080
+    description: 主站 psst-master（以及单进程基线 psst）HTTP API
+  - url: http://127.0.0.1:18082
+    description: 前置机 psst-fep 配置端口；当前源码未注册 HTTP 路由，保留用于后续版本兼容
+  - url: http://127.0.0.1:18084
+    description: 独立装置模拟器 psst-sim，无鉴权，错误响应无 data 字段
+security:
+  - bearerAuth: []
+tags:
+  - name: 鉴权
+  - name: 系统
+  - name: 通道
+  - name: 点表
+  - name: 控制
+  - name: 事件
+  - name: 仿真
+  - name: 报表
+  - name: 拓扑
+paths:
+  /api/auth/login:
+    post:
+      tags: [鉴权]
+      summary: 登录
+      description: 校验用户名与 PBKDF2-SHA256 口令，成功后创建内存会话并返回 Token。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/auth/logout:
+    post:
+      tags: [鉴权]
+      summary: 登出
+      description: 删除有效 Token 对应会话；源码不做鉴权，无 Token 或无效 Token 也返回成功。
+      security: []
+      responses:
+        '200':
+          description: 登出成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+  /api/auth/me:
+    get:
+      tags: [鉴权]
+      summary: 当前用户
+      description: 返回当前 Token 对应的用户名、显示名、角色与登录时间。
+      responses:
+        '200':
+          description: 当前用户信息
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/system/status:
+    get:
+      tags: [系统]
+      summary: 系统运行状态
+      description: 返回点数、通道数、活动告警、运行时长、WebSocket 客户端数与运行中通道统计。version 字段源码固定为 PSST 1.1.0。
+      responses:
+        '200':
+          description: 系统状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemStatusResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/channels:
+    get:
+      tags: [通道]
+      summary: 通道列表
+      responses:
+        '200':
+          description: 通道数组
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/channels/{id}/stat:
+    get:
+      tags: [通道]
+      summary: 通道统计
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 统计信息；通道未运行时仅返回 id 与 online=false
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelStatResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/channels/{id}/start:
+    post:
+      tags: [通道]
+      summary: 启动通道
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 启动结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/channels/{id}/stop:
+    post:
+      tags: [通道]
+      summary: 停止通道
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: 停止结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/channels/{id}:
+    put:
+      tags: [通道]
+      summary: 修改通道参数
+      description: 仅支持 name、host、port、timeoutMs、periodMs、enabled；protocol、extra、reportRcbs 传入会被忽略。运行中的通道会被重启，配置写回 channels.json。
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelPatch'
+      responses:
+        '200':
+          description: 修改后的通道统计
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelStatResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/points:
+    get:
+      tags: [点表]
+      summary: 查询点表
+      parameters:
+        - name: type
+          in: query
+          required: false
+          description: 点类型，源码转大写后精确匹配 YC/YX/YK/YT/YM/YV
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          required: false
+          description: 名称或 ref 模糊匹配，或点号字符串精确匹配
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 点定义数组
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PointListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/points/import:
+    post:
+      tags: [点表]
+      summary: 导入点表
+      description: 请求体为原始 CSV 文本，整体替换点表并写入 configDir/points.csv，同时重启运行中的通道。
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              description: CSV 列顺序为 point_no,name,type,channel_id,protocol,ref,unit,scale,offset,limit_hh,limit_h,limit_l,limit_ll,group_name,raw_base
+      responses:
+        '200':
+          description: 导入结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/points/export:
+    get:
+      tags: [点表]
+      summary: 导出点表
+      description: 返回 text/csv 附件 points.csv，不返回统一 JSON。
+      responses:
+        '200':
+          description: CSV 文件
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/realtime/snapshot:
+    get:
+      tags: [点表]
+      summary: 实时快照
+      description: 返回实时库中已有值的点，未收到数据的点不会出现。
+      responses:
+        '200':
+          description: 实时点值数组
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RealtimeSnapshotResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/control/yk/preset:
+    post:
+      tags: [控制]
+      summary: 遥控预置
+      description: 仅接受类型为 YK 且所属通道在线的点，预置有效期 60 秒。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/YkPresetRequest'
+      responses:
+        '200':
+          description: 预置结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/control/yk/execute:
+    post:
+      tags: [控制]
+      summary: 遥控执行
+      description: 校验 presetId、点号与 60 秒有效期，校验通过后删除预置并下发写命令。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/YkExecuteRequest'
+      responses:
+        '200':
+          description: 执行结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/control/yt:
+    post:
+      tags: [控制]
+      summary: 遥调下发
+      description: 仅接受类型为 YT 的点，直接下发写命令，无需预置。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/YtRequest'
+      responses:
+        '200':
+          description: 下发结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/alarms:
+    get:
+      tags: [事件]
+      summary: 查询告警
+      parameters:
+        - $ref: '#/components/parameters/Level'
+        - $ref: '#/components/parameters/State'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: 告警分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlarmPageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/alarms/{id}/ack:
+    post:
+      tags: [事件]
+      summary: 告警确认
+      description: 只能确认当前活动告警；返回的 data.id 为字符串形式。
+      parameters:
+        - $ref: '#/components/parameters/AlarmId'
+      responses:
+        '200':
+          description: 确认结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/soe:
+    get:
+      tags: [事件]
+      summary: 查询 SOE
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 200
+            minimum: 1
+            maximum: 5000
+      responses:
+        '200':
+          description: SOE 数组，按 id 降序
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoeListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/history:
+    get:
+      tags: [事件]
+      summary: 查询历史数据
+      description: from/to 为空字符串时 SQL 条件会导致结果为空，调用方应始终传入时间范围。
+      parameters:
+        - $ref: '#/components/parameters/Points'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Limit5000'
+      responses:
+        '200':
+          description: 历史点数组，按 timestamp 升序
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/history/export:
+    get:
+      tags: [事件]
+      summary: 导出历史数据
+      description: 返回带 UTF-8 BOM 的 text/csv 附件 history.csv。
+      parameters:
+        - $ref: '#/components/parameters/Points'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Limit5000'
+      responses:
+        '200':
+          description: CSV 文件
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/messages:
+    get:
+      tags: [事件]
+      summary: 查询通道报文
+      parameters:
+        - $ref: '#/components/parameters/ChannelIdQuery'
+        - $ref: '#/components/parameters/Protocol'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 300
+            minimum: 1
+            maximum: 5000
+      responses:
+        '200':
+          description: 报文数组，按 id 降序
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/audit:
+    get:
+      tags: [事件]
+      summary: 查询审计
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 1000
+      responses:
+        '200':
+          description: 审计数组，按 id 降序
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/sim/status:
+    get:
+      tags: [仿真]
+      summary: 仿真状态
+      description: 单进程基线需 Bearer Token；独立模拟器 18084 无鉴权。
+      responses:
+        '200':
+          description: 仿真状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimStatusResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/sim/modbus/start:
+    post:
+      tags: [仿真]
+      summary: 启动内置 Modbus 从站
+      description: 单进程基线需 operator；独立模拟器 18084 无鉴权。
+      responses:
+        '200':
+          description: 仿真状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimStatusResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/sim/modbus/stop:
+    post:
+      tags: [仿真]
+      summary: 停止内置 Modbus 从站
+      description: 单进程基线需 operator；独立模拟器 18084 无鉴权。
+      responses:
+        '200':
+          description: 仿真状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimStatusResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/sim/point:
+    post:
+      tags: [仿真]
+      summary: 设置 Modbus 保持寄存器
+      description: 单进程基线需 operator；独立模拟器 18084 无鉴权且 address 小于 0 时返回业务错误。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimPointRequest'
+      responses:
+        '200':
+          description: 仿真状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimStatusResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/sim/fault:
+    post:
+      tags: [仿真]
+      summary: 注入通信故障
+      description: 受鉴权版本仅接受 none/timeout/exception；独立模拟器 18084 接受任意字符串。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimFaultRequest'
+      responses:
+        '200':
+          description: 故障类型
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/sim/ied:
+    post:
+      tags: [仿真]
+      summary: 设置 IED Mock 选项
+      description: 仅单进程基线注册，需 operator；支持 paused、linkDown、qualityAbnormal、reportLost。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimIedRequest'
+      responses:
+        '200':
+          description: IED 统计对象
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/sim/ied/point:
+    post:
+      tags: [仿真]
+      summary: 设置 IED 点值
+      description: 仅单进程基线注册，需 operator；点号必须已在点表中存在。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimIedPointRequest'
+      responses:
+        '200':
+          description: 设置结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/sim/mms/start:
+    post:
+      tags: [仿真]
+      summary: 启动 MMS Mock 服务
+      description: 仅独立模拟器 psst-sim（18084）提供，无鉴权。
+      security: []
+      responses:
+        '200':
+          description: 仿真状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimStatusResponse'
+  /api/sim/mms/stop:
+    post:
+      tags: [仿真]
+      summary: 停止 MMS Mock 服务
+      description: 仅独立模拟器 psst-sim（18084）提供，无鉴权。
+      security: []
+      responses:
+        '200':
+          description: 仿真状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimStatusResponse'
+  /api/sim/pf/start:
+    post:
+      tags: [仿真]
+      summary: 启动私有帧服务
+      description: 仅独立模拟器 psst-sim（18084）提供，无鉴权。
+      security: []
+      responses:
+        '200':
+          description: 仿真状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimStatusResponse'
+  /api/sim/pf/stop:
+    post:
+      tags: [仿真]
+      summary: 停止私有帧服务
+      description: 仅独立模拟器 psst-sim（18084）提供，无鉴权。
+      security: []
+      responses:
+        '200':
+          description: 仿真状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimStatusResponse'
+  /api/reports/generate:
+    post:
+      tags: [报表]
+      summary: 生成测试报告
+      description: 演示报表，用例结果固定为 PASS；messageCount 统计忽略 from/to。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+      responses:
+        '200':
+          description: 报告内容
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/topology/summary:
+    get:
+      tags: [拓扑]
+      summary: 拓扑摘要
+      description: 仅在主站 psst-master 注册。
+      responses:
+        '200':
+          description: 拓扑统计
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologySummaryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/topology/stations:
+    get:
+      tags: [拓扑]
+      summary: 站点树
+      responses:
+        '200':
+          description: 站点、电压等级、间隔树
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StationListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/topology/stations/{id}:
+    get:
+      tags: [拓扑]
+      summary: 站点布局详情
+      parameters:
+        - $ref: '#/components/parameters/StationId'
+      responses:
+        '200':
+          description: 一次设备、连接线、二次装置布局
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StationDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/topology/stations/{id}/state:
+    get:
+      tags: [拓扑]
+      summary: 站点带电状态
+      parameters:
+        - $ref: '#/components/parameters/StationId'
+      responses:
+        '200':
+          description: 设备、节点、装置状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologyStationStateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/topology/state:
+    get:
+      tags: [拓扑]
+      summary: 全部站点状态
+      description: 结构同日 WebSocket topologyState 事件的 data。
+      responses:
+        '200':
+          description: 全部站点状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologyStateResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/topology/devices:
+    get:
+      tags: [拓扑]
+      summary: 装置列表
+      parameters:
+        - $ref: '#/components/parameters/StationIdQuery'
+        - $ref: '#/components/parameters/BayIdQuery'
+      responses:
+        '200':
+          description: 装置摘要数组
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [拓扑]
+      summary: 新增装置
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TopologyDeviceInput'
+      responses:
+        '200':
+          description: 新装置详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/topology/devices/{id}:
+    get:
+      tags: [拓扑]
+      summary: 装置详情
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200':
+          description: 装置详情及绑定实时值
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [拓扑]
+      summary: 修改装置
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TopologyDeviceInput'
+      responses:
+        '200':
+          description: 修改后的装置详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [拓扑]
+      summary: 删除装置
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200':
+          description: 删除结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/topology/bindings:
+    get:
+      tags: [拓扑]
+      summary: 点绑定列表
+      responses:
+        '200':
+          description: 绑定数组
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BindingListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [拓扑]
+      summary: 保存点绑定
+      description: 请求体可直接为绑定数组，也可为 {"bindings":[...]}；仅替换请求中出现的装置。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BindingsInput'
+      responses:
+        '200':
+          description: 保存后的绑定总数
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/topology/reload:
+    post:
+      tags: [拓扑]
+      summary: 热加载拓扑组态
+      description: 解析失败时回滚上一版本并返回 HTTP 400。
+      responses:
+        '200':
+          description: 重载后的拓扑摘要
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TopologySummaryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: UUID
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    StationId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    DeviceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    AlarmId:
+      name: id
+      in: path
+      required: true
+      description: 告警 ID
+      schema:
+        type: integer
+        format: int64
+    Level:
+      name: level
+      in: query
+      required: false
+      description: 0 或省略表示全部
+      schema:
+        type: integer
+        default: 0
+    State:
+      name: state
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [active, acked, recovered]
+    From:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+    To:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 500
+    Points:
+      name: points
+      in: query
+      required: false
+      description: 逗号分隔点号，例如 1001,1002
+      schema:
+        type: string
+    Limit5000:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 5000
+        minimum: 1
+        maximum: 20000
+    ChannelIdQuery:
+      name: channelId
+      in: query
+      required: false
+      schema:
+        type: string
+    Protocol:
+      name: protocol
+      in: query
+      required: false
+      schema:
+        type: string
+    StationIdQuery:
+      name: stationId
+      in: query
+      required: false
+      schema:
+        type: string
+    BayIdQuery:
+      name: bayId
+      in: query
+      required: false
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: 参数或业务校验失败
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: 未登录或会话已失效
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: 权限不足
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: 服务端错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    ApiResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          nullable: true
+          description: 成功时为对象或数组，失败时为 null
+      additionalProperties: true
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 401
+        message:
+          type: string
+          example: 未登录或会话已失效
+        data:
+          nullable: true
+          example: null
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: admin
+        password:
+          type: string
+          format: password
+          example: admin123
+    User:
+      type: object
+      required: [username, role]
+      properties:
+        username:
+          type: string
+        displayName:
+          type: string
+        role:
+          type: string
+          enum: [viewer, operator, admin]
+        loginTime:
+          type: string
+    LoginResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          type: object
+          required: [token, user]
+          properties:
+            token:
+              type: string
+              description: 不透明会话 Token
+            user:
+              $ref: '#/components/schemas/User'
+    UserResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          $ref: '#/components/schemas/User'
+    Point:
+      type: object
+      required: [pointNo, name, type]
+      properties:
+        pointNo:
+          type: integer
+          example: 1001
+        name:
+          type: string
+          example: 母线电压A相
+        type:
+          type: string
+          enum: [YC, YX, YK, YT, YM, YV]
+        channelId:
+          type: string
+        protocol:
+          type: string
+        ref:
+          type: string
+        unit:
+          type: string
+        scale:
+          type: number
+          format: double
+        offset:
+          type: number
+          format: double
+        groupName:
+          type: string
+        rawBase:
+          type: integer
+        limitHH:
+          type: number
+          format: double
+        limitH:
+          type: number
+          format: double
+        limitL:
+          type: number
+          format: double
+        limitLL:
+          type: number
+          format: double
+      additionalProperties: true
+    RealtimePoint:
+      allOf:
+        - $ref: '#/components/schemas/Point'
+        - type: object
+          properties:
+            raw:
+              type: number
+              format: double
+            value:
+              type: number
+              format: double
+            quality:
+              type: string
+              example: valid
+            timestamp:
+              type: string
+            soe:
+              type: boolean
+            level:
+              type: integer
+    Channel:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        protocol:
+          type: string
+        host:
+          type: string
+        port:
+          type: integer
+        timeoutMs:
+          type: integer
+        periodMs:
+          type: integer
+        retryMs:
+          type: integer
+        enabled:
+          type: boolean
+        extra:
+          type: object
+          additionalProperties: true
+        reportRcbs:
+          type: array
+          items:
+            type: string
+        online:
+          type: boolean
+        running:
+          type: boolean
+    ChannelPatch:
+      type: object
+      properties:
+        name:
+          type: string
+        host:
+          type: string
+        port:
+          type: integer
+        timeoutMs:
+          type: integer
+        periodMs:
+          type: integer
+        enabled:
+          type: boolean
+    ChannelStat:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: string
+        protocol:
+          type: string
+        online:
+          type: boolean
+        rx:
+          type: integer
+        tx:
+          type: integer
+        errors:
+          type: integer
+        lastError:
+          type: string
+        clockSync:
+          type: object
+          description: 仅 IEC 104 驱动返回
+          properties:
+            state:
+              type: string
+              enum: [never, pending, ok, failed]
+            sentAt:
+              type: string
+            ackedAt:
+              type: string
+            peerTime:
+              type: string
+          additionalProperties: true
+      additionalProperties: true
+    SystemStatus:
+      type: object
+      properties:
+        pointCount:
+          type: integer
+        channelCount:
+          type: integer
+        activeAlarms:
+          type: integer
+        uptimeSec:
+          type: integer
+          format: int64
+        wsClients:
+          type: integer
+        channelStats:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ChannelStat'
+        version:
+          type: string
+          example: PSST 1.1.0
+        sim:
+          type: object
+          nullable: true
+          description: 仅注入 SimulationService 时存在
+          additionalProperties: true
+      additionalProperties: true
+    Alarm:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+          format: int64
+        pointNo:
+          type: integer
+        level:
+          type: integer
+          enum: [1, 2, 3]
+        type:
+          type: string
+          enum: [limit, change, comm, device, control, decode]
+        text:
+          type: string
+        value:
+          type: number
+          format: double
+        occurTime:
+          type: string
+        ackTime:
+          type: string
+        ackUser:
+          type: string
+        recoverTime:
+          type: string
+        state:
+          type: string
+          enum: [active, acked, recovered]
+      additionalProperties: true
+    AlarmPage:
+      type: object
+      properties:
+        total:
+          type: integer
+        page:
+          type: integer
+        size:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alarm'
+    Soe:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        pointNo:
+          type: integer
+        oldValue:
+          type: number
+          format: double
+        newValue:
+          type: number
+          format: double
+        rawValue:
+          type: number
+          format: double
+        quality:
+          type: string
+        occurTime:
+          type: string
+        receiveTime:
+          type: string
+        channelId:
+          type: string
+      additionalProperties: true
+    HistoryPoint:
+      type: object
+      properties:
+        pointNo:
+          type: integer
+        value:
+          type: number
+          format: double
+        quality:
+          type: string
+        timestamp:
+          type: string
+      additionalProperties: true
+    Message:
+      type: object
+      properties:
+        channelId:
+          type: string
+        protocol:
+          type: string
+        dir:
+          type: string
+          enum: [rx, tx]
+        hex:
+          type: string
+        summary:
+          type: string
+        timestamp:
+          type: string
+      additionalProperties: true
+    Audit:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        user:
+          type: string
+        action:
+          type: string
+        target:
+          type: string
+        detail:
+          type: string
+        timestamp:
+          type: string
+      additionalProperties: true
+    SimStatus:
+      type: object
+      properties:
+        modbusRunning:
+          type: boolean
+        modbusPort:
+          type: integer
+        fault:
+          type: string
+          enum: [none, timeout, exception]
+        holding:
+          type: array
+          items:
+            type: integer
+        coils:
+          type: array
+          items:
+            type: boolean
+        ied:
+          type: object
+          additionalProperties: true
+        mmsRunning:
+          type: boolean
+        mmsPort:
+          type: integer
+        privateFrameRunning:
+          type: boolean
+        privateFramePort:
+          type: integer
+        privateFrameCrc:
+          type: boolean
+        privateFrameLittleEndian:
+          type: boolean
+      additionalProperties: true
+    ReportRequest:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        cases:
+          type: array
+          items:
+            type: string
+            enum: [TC01, TC02, TC03, TC04, TC05, TC06, TC07, TC08, TC09, TC10]
+    ReportSummary:
+      type: object
+      properties:
+        activeAlarms:
+          type: integer
+        soeCount:
+          type: integer
+        messageCount:
+          type: integer
+        ycCount:
+          type: integer
+        yxCount:
+          type: integer
+    ReportCase:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        result:
+          type: string
+          example: PASS
+    Report:
+      type: object
+      properties:
+        generatedAt:
+          type: string
+        system:
+          type: string
+        from:
+          type: string
+        to:
+          type: string
+        summary:
+          $ref: '#/components/schemas/ReportSummary'
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportCase'
+    TopologySummary:
+      type: object
+      properties:
+        stationCount:
+          type: integer
+        bayCount:
+          type: integer
+        equipmentCount:
+          type: integer
+        deviceCount:
+          type: integer
+        bindingCount:
+          type: integer
+        invalidBindingCount:
+          type: integer
+        loaded:
+          type: boolean
+        configDir:
+          type: string
+        lastError:
+          type: string
+        errors:
+          type: array
+          items:
+            type: string
+    VoltageLevelNode:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        band:
+          type: integer
+        bays:
+          type: array
+          items:
+            $ref: '#/components/schemas/BayNode'
+    BayNode:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        order:
+          type: integer
+        deviceCount:
+          type: integer
+    StationNode:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        order:
+          type: integer
+        canvas:
+          type: object
+          properties:
+            width:
+              type: integer
+            height:
+              type: integer
+        deviceCount:
+          type: integer
+        voltageLevels:
+          type: array
+          items:
+            $ref: '#/components/schemas/VoltageLevelNode'
+    EquipmentLayout:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        symbol:
+          type: string
+        bayId:
+          type: string
+        voltageLevelId:
+          type: string
+        fromNode:
+          type: string
+        toNode:
+          type: string
+        statusPointNo:
+          type: integer
+        x:
+          type: integer
+        y:
+          type: integer
+        w:
+          type: integer
+        h:
+          type: integer
+        rot:
+          type: integer
+        decorative:
+          type: boolean
+        closed:
+          type: boolean
+        energized:
+          type: boolean
+        invalid:
+          type: boolean
+        quality:
+          type: string
+      additionalProperties: true
+    Wire:
+      type: object
+      properties:
+        node:
+          type: string
+        x1:
+          type: number
+        y1:
+          type: number
+        x2:
+          type: number
+        y2:
+          type: number
+        energized:
+          type: boolean
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        stationId:
+          type: string
+        bayId:
+          type: string
+        model:
+          type: string
+        vendor:
+          type: string
+        symbol:
+          type: string
+        bindingCount:
+          type: integer
+        layout:
+          type: object
+          properties:
+            x:
+              type: integer
+            y:
+              type: integer
+        invalid:
+          type: boolean
+        overLimit:
+          type: boolean
+      additionalProperties: true
+    StationDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        canvas:
+          type: object
+          properties:
+            width:
+              type: integer
+            height:
+              type: integer
+        voltageLevels:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              band:
+                type: integer
+              y:
+                type: integer
+              height:
+                type: integer
+        bays:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              type:
+                type: string
+              voltageLevelId:
+                type: string
+              order:
+                type: integer
+        equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/EquipmentLayout'
+        wires:
+          type: array
+          items:
+            $ref: '#/components/schemas/Wire'
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/Device'
+    DeviceBindingInput:
+      type: object
+      properties:
+        pointNo:
+          type: integer
+        pointKind:
+          type: string
+        ioa:
+          type: integer
+        iecType:
+          type: integer
+        label:
+          type: string
+    TopologyDeviceInput:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        stationId:
+          type: string
+        bayId:
+          type: string
+        model:
+          type: string
+        vendor:
+          type: string
+        symbol:
+          type: string
+        layout:
+          type: object
+          properties:
+            x:
+              type: integer
+            y:
+              type: integer
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeviceBindingInput'
+    DeviceBinding:
+      allOf:
+        - $ref: '#/components/schemas/DeviceBindingInput'
+        - type: object
+          properties:
+            pointName:
+              type: string
+            pointType:
+              type: string
+            unit:
+              type: string
+            value:
+              type: number
+            raw:
+              type: number
+            quality:
+              type: string
+            timestamp:
+              type: string
+            invalid:
+              type: boolean
+            overLimit:
+              type: boolean
+            limited:
+              type: boolean
+            limitHH:
+              type: number
+            limitH:
+              type: number
+            limitL:
+              type: number
+            limitLL:
+              type: number
+    DeviceDetail:
+      allOf:
+        - $ref: '#/components/schemas/Device'
+        - type: object
+          properties:
+            bindings:
+              type: array
+              items:
+                $ref: '#/components/schemas/DeviceBinding'
+    Binding:
+      type: object
+      properties:
+        deviceId:
+          type: string
+        pointNo:
+          type: integer
+        pointKind:
+          type: string
+        ioa:
+          type: integer
+        iecType:
+          type: integer
+        label:
+          type: string
+    BindingsInput:
+      oneOf:
+        - type: array
+          items:
+            $ref: '#/components/schemas/Binding'
+        - type: object
+          properties:
+            bindings:
+              type: array
+              items:
+                $ref: '#/components/schemas/Binding'
+    EquipmentState:
+      type: object
+      properties:
+        closed:
+          type: boolean
+        invalid:
+          type: boolean
+        quality:
+          type: string
+        energized:
+          type: boolean
+    DeviceState:
+      type: object
+      properties:
+        invalid:
+          type: boolean
+        overLimit:
+          type: boolean
+    TopologyStationState:
+      type: object
+      properties:
+        stationId:
+          type: string
+        ts:
+          type: string
+        equipment:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/EquipmentState'
+        nodes:
+          type: object
+          additionalProperties:
+            type: boolean
+        devices:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/DeviceState'
+    TopologyState:
+      type: object
+      properties:
+        ts:
+          type: string
+        stations:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/TopologyStationState'
+    YkPresetRequest:
+      type: object
+      required: [pointNo]
+      properties:
+        pointNo:
+          type: integer
+    YkExecuteRequest:
+      type: object
+      required: [pointNo, value, presetId]
+      properties:
+        pointNo:
+          type: integer
+        value:
+          type: number
+          format: double
+        presetId:
+          type: string
+    YtRequest:
+      type: object
+      required: [pointNo, value]
+      properties:
+        pointNo:
+          type: integer
+        value:
+          type: number
+          format: double
+    SimPointRequest:
+      type: object
+      required: [address, value]
+      properties:
+        address:
+          type: integer
+          minimum: 0
+          maximum: 255
+        value:
+          type: number
+          format: double
+    SimFaultRequest:
+      type: object
+      required: [fault]
+      properties:
+        fault:
+          type: string
+          description: 受鉴权版本仅接受 none/timeout/exception；独立模拟器接受任意字符串
+          example: timeout
+    SimIedRequest:
+      type: object
+      properties:
+        paused:
+          type: boolean
+        linkDown:
+          type: boolean
+        qualityAbnormal:
+          type: boolean
+        reportLost:
+          type: boolean
+      additionalProperties: true
+    SimIedPointRequest:
+      type: object
+      required: [pointNo, value]
+      properties:
+        pointNo:
+          type: integer
+        value:
+          type: number
+          format: double
+    SystemStatusResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          $ref: '#/components/schemas/SystemStatus'
+    ChannelListResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Channel'
+    ChannelStatResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          $ref: '#/components/schemas/ChannelStat'
+    PointListResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Point'
+    RealtimeSnapshotResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RealtimePoint'
+    AlarmPageResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          $ref: '#/components/schemas/AlarmPage'
+    SoeListResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Soe'
+    HistoryListResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryPoint'
+    MessageListResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+    AuditListResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Audit'
+    SimStatusResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          $ref: '#/components/schemas/SimStatus'
+    ReportResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          $ref: '#/components/schemas/Report'
+    TopologySummaryResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          $ref: '#/components/schemas/TopologySummary'
+    StationListResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/StationNode'
+    StationDetailResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          $ref: '#/components/schemas/StationDetail'
+    TopologyStateResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          $ref: '#/components/schemas/TopologyState'
+    TopologyStationStateResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          $ref: '#/components/schemas/TopologyStationState'
+    DeviceListResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Device'
+    DeviceDetailResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          $ref: '#/components/schemas/DeviceDetail'
+    BindingListResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 0
+        message:
+          type: string
+          example: ok
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Binding'

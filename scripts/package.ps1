@@ -1,8 +1,7 @@
 ﻿$ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $PSScriptRoot
-$QtDir = "C:\Qt\6.8.3\mingw_64"
-$env:Path = "$QtDir\bin;$env:Path"
+. "$PSScriptRoot\common.ps1"
 
 $Dist = "$Root\build\package"
 if (Test-Path $Dist) { Remove-Item $Dist -Recurse -Force }

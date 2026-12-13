@@ -1,5 +1,8 @@
 # PSST SCADA 前置机 / 主站 / 装置模拟器
 
+[![build](https://github.com/windhugh/psst-scada/actions/workflows/build.yml/badge.svg)](https://github.com/windhugh/psst-scada/actions/workflows/build.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 一套面向电力监控系统教学、实训与规约联调的轻量级 SCADA 仿真系统。系统按「装置模拟器 → 前置机 → 主站」三段式拆分，三个进程独立启停、独立配置，仅通过 IEC 60870-5-104 报文耦合，可用于演示多规约接入、104 上送、遥控遥调、告警/SOE、历史曲线、电网拓扑组态等完整业务链路。
 
 - 仓库地址：<https://github.com/windhugh/psst-scada>
@@ -50,7 +53,7 @@
 │  │ 规约接入 │ → │ 归一化 + │ → │ 104    │ │
 │  │ 驱动插件 │   │ 点表映射 │   │ 服务端 │ │
 │  └─────────┘   └──────────┘   └───┬────┘ │
-│ Web :18082   WS :18083            │      │
+│ Web/WS 预留 :18082/18083          │      │
 └───────────────────────────────────┼──────┘
                                     │ IEC 104 TCP :2404
                                     ▼
@@ -77,7 +80,7 @@
 | 接口 | 方向 | 说明 |
 |---|---|---|
 | IEC 60870-5-104 TCP :2404 | 主站 → 前置机 | 唯一业务耦合通道，主站为客户端（控制站），前置机为服务端（受控站） |
-| HTTP / WebSocket | 浏览器 → 各进程 | 各进程自带 Web 服务，页面与接口互不依赖 |
+| HTTP / WebSocket | 浏览器 → 主站 / 模拟器 | 主站与模拟器自带 Web 服务；前置机当前仅提供 104 服务（18082/18083 为配置预留） |
 
 ---
 
@@ -98,7 +101,7 @@
 - IEC 104 服务端：总召、变化上送、死区抑制、品质描述、CP56Time2a 时标。
 - 遥控/遥调：预置 → 执行状态机、命令超时、结果回传。
 - 断链自动置品质 `IV`，恢复后重新采集。
-- 通道与报文监视，Web 页面可查看实时状态。
+- 通道与报文状态通过日志与主站展示间接观测；`app.json` 中的 HTTP 18082 / WS 18083 当前为扩展预留，未实际监听。
 
 ### 3.3 主站 `psst-master`
 
@@ -114,7 +117,7 @@
 
 ### 3.4 Web 前端
 
-Vue 3 + Element Plus + ECharts + Vue Router（Hash 路由），共 11 个页面：
+Vue 3 + Element Plus + ECharts + Vue Router（Hash 路由），共 12 个页面（含登录页）：
 
 | 路由 | 页面 | 说明 |
 |---|---|---|
@@ -128,8 +131,28 @@ Vue 3 + Element Plus + ECharts + Vue Router（Hash 路由），共 11 个页面�
 | `/curves` | 实时曲线 | 历史与实时趋势 |
 | `/alarms` | 告警与 SOE | 告警确认、SOE 查询 |
 | `/messages` | 报文监视器 | 通道收发报文十六进制查看 |
-| `/simulation` | 仿真控制 | 模拟器点值设置、故障注入 |
+| `/simulation` | 仿真控制 | 模拟器点值设置、故障注入（单进程基线内置；三进程模式通过模拟器 18084 接口操作） |
 | `/reports` | 测试报告 | 报告生成与查看 |
+
+### 3.5 界面预览
+
+| 总览 | 电网拓扑 |
+|---|---|
+| ![总览](docs/screenshots/dashboard.png) | ![电网拓扑](docs/screenshots/topology.png) |
+
+| 通道配置 | 点表管理 |
+|---|---|
+| ![通道配置](docs/screenshots/channels.png) | ![点表管理](docs/screenshots/points.png) |
+
+| 六遥操作 | 告警与 SOE |
+|---|---|
+| ![六遥操作](docs/screenshots/control.png) | ![告警与SOE](docs/screenshots/alarms.png) |
+
+| 仿真控制 | 测试报告 |
+|---|---|
+| ![仿真控制](docs/screenshots/simulation.png) | ![测试报告](docs/screenshots/reports.png) |
+
+> 截图由 `scripts/capture-screenshots.js` 通过 Edge 无头模式自动抓取，需先启动三进程。
 
 ---
 
@@ -193,7 +216,13 @@ SCADA/
 | Node.js | 20.x | 仅前端构建需要 |
 | npm | 随 Node | 安装前端依赖 |
 
-> 注意：`scripts/build.ps1`、`build-all.ps1`、`package.ps1` 中的 Qt、MinGW、Node 路径为当前开发机绝对路径。换机器构建时请先修改这几个变量，或把对应工具加入 PATH。
+> 注意：构建与打包脚本通过 `scripts/common.ps1` 解析工具链，优先读取环境变量 `PSST_QT_DIR`、`PSST_MINGW_DIR`、`PSST_NODE_DIR`，未设置时自动探测 `C:\Qt`、`%USERPROFILE%\tools\node` 等常见目录。
+
+```powershell
+$env:PSST_QT_DIR    = "C:\Qt\6.8.3\mingw_64"
+$env:PSST_MINGW_DIR = "C:\Qt\Tools\mingw1310_64"
+$env:PSST_NODE_DIR  = "C:\Program Files\nodejs"
+```
 
 ---
 
@@ -266,9 +295,9 @@ scripts\run-master.ps1   # 3. 主站
 | 进程 | 服务 | 地址 | 说明 |
 |---|---|---|---|
 | `psst-master` | HTTP / Web | `http://127.0.0.1:18080` | 主站页面与 REST API |
-| `psst-master` | WebSocket | `ws://127.0.0.1:18081` | 实时事件推送 |
-| `psst-fep` | HTTP / Web | `http://127.0.0.1:18082` | 前置机页面与 API |
-| `psst-fep` | WebSocket | `ws://127.0.0.1:18083` | 通道/报文事件 |
+| `psst-master` | WebSocket | `ws://127.0.0.1:18081/ws` | 实时事件推送 |
+| `psst-fep` | HTTP / Web | `http://127.0.0.1:18082` | 预留，当前未监听 |
+| `psst-fep` | WebSocket | `ws://127.0.0.1:18083/ws` | 预留，当前未监听 |
 | `psst-fep` | IEC 104 服务端 | `0.0.0.0:2404` | 主站接入 |
 | `psst-sim` | HTTP 控制 | `http://127.0.0.1:18084` | 模拟器控制接口 |
 | `psst-sim` | Modbus TCP 从站 | `127.0.0.1:15020` | 装置数据源 |
@@ -277,15 +306,15 @@ scripts\run-master.ps1   # 3. 主站
 
 ### 8.3 默认账号
 
-配置文件 `config/master/users.json`（以及单进程基线的 `config/users.json`）内置三个示例账号：
+配置文件 `config/master/users.json`（以及单进程基线的 `config/users.json`）内置三个示例账号，口令以 PBKDF2-HMAC-SHA256（10 万次迭代、随机盐）哈希存储在 `passwordHash` 字段：
 
-| 用户名 | 密码 | 角色 | 权限概述 |
+| 用户名 | 演示口令 | 角色 | 权限概述 |
 |---|---|---|---|
 | `admin` | `admin123` | admin | 全部操作，含通道修改、拓扑组态 |
 | `operator` | `op123` | operator | 遥控/遥调、告警确认等操作 |
 | `viewer` | `view123` | viewer | 只读浏览 |
 
-> 安全提示：默认口令仅用于演示，部署或对外暴露前必须修改 `users.json`。密码当前以明文存储，生产环境应替换为哈希校验并接入统一认证。
+> 安全提示：以上口令仅用于演示，部署或对外暴露前必须修改。使用 `scripts/hash-password.ps1` 生成新的 `passwordHash`，替换 `users.json` 后重启进程。详见 [SECURITY.md](SECURITY.md)。
 
 ### 8.4 单进程基线
 
@@ -305,10 +334,10 @@ run.bat
 
 | 字段 | 示例 | 说明 |
 |---|---|---|
-| `http.host` / `http.port` | `0.0.0.0` / `18082` | 前置机 Web 服务 |
-| `ws.port` | `18083` | WebSocket 端口 |
-| `web.dir` | `web/dist` | 静态资源目录（前置机默认无独立前端，可复用主站构建产物） |
-| `db.path` / `db.historyDays` | `data/fep.db` / `7` | 前置机本地库与保留天数 |
+| `http.host` / `http.port` | `0.0.0.0` / `18082` | 前端 Web 服务（预留，当前未监听） |
+| `ws.port` | `18083` | WebSocket 端口（预留，当前未监听） |
+| `web.dir` | `web/dist` | 静态资源目录（保留配置） |
+| `db.path` / `db.historyDays` | `data/fep.db` / `7` | 前置机本地库与保留天数（保留天数暂未实现自动清理） |
 | `collect.defaultPeriodMs` | `1000` | 默认采集周期 |
 | `collect.historyPeriodMs` | `5000` | 历史采样周期 |
 | `log.dir` / `log.level` | `logs/fep` / `info` | 日志目录与级别 |
@@ -373,6 +402,8 @@ run.bat
   "extra": { "commonAddress": 1, "k": 12, "w": 8 } }
 ```
 
+> 当前版本主站 104 客户端的公共地址固定为 `1`，`extra.commonAddress/k/w` 尚未生效，详见 [配置参考](docs/config-reference.md)。
+
 Web 端可通过 `PUT /api/channels/<id>` 修改通道参数，通过 `POST /api/channels/<id>/start|stop` 启停通道。
 
 ### 9.3 `points.csv`
@@ -427,10 +458,17 @@ Web 端可通过 `PUT /api/channels/<id>` 修改通道参数，通过 `POST /api
 ```json
 {
   "users": [
-    { "username": "admin", "password": "admin123", "role": "admin", "displayName": "系统管理员" }
+    {
+      "username": "admin",
+      "passwordHash": "pbkdf2-sha256$100000$<盐>$<派生密钥>",
+      "role": "admin",
+      "displayName": "系统管理员"
+    }
   ]
 }
 ```
+
+`passwordHash` 格式为 `pbkdf2-sha256$迭代次数$盐(Base64)$派生密钥(Base64)`，可用 `scripts/hash-password.ps1` 生成。为兼容旧配置，读取到明文 `password` 时会在内存中转换为哈希并输出迁移告警，生产配置不应再使用明文。
 
 角色：`admin` / `operator` / `viewer`。登录成功后返回 Token，后续请求携带 `Authorization: Bearer <token>`。
 
@@ -500,7 +538,7 @@ AA 55 | len(u16) | addr(u16) | func(u8) | data | crc16(u16)
 
 ## 11. HTTP API
 
-所有业务接口以 `/api` 开头，除登录外均需携带 Token。统一响应结构：
+所有业务接口以 `/api` 开头。主站、前置机（预留）与单进程基线除登录外均需携带 Token；独立模拟器 18084 的控制接口当前不做鉴权。统一响应结构：
 
 ```json
 { "code": 0, "message": "ok", "data": { } }
@@ -524,7 +562,7 @@ curl -X POST http://127.0.0.1:18080/api/auth/login \
 | 点表 | `GET /api/points`、`POST /api/points/import`、`GET /api/points/export`、`GET /api/realtime/snapshot` | 点表导入导出、实时快照 |
 | 控制 | `POST /api/control/yk/preset`、`POST /api/control/yk/execute`、`POST /api/control/yt` | 遥控预置/执行、遥调 |
 | 事件 | `GET /api/alarms`、`POST /api/alarms/<id>/ack`、`GET /api/soe`、`GET /api/history`、`GET /api/history/export`、`GET /api/messages`、`GET /api/audit` | 告警、SOE、历史、报文、审计 |
-| 仿真 | `GET /api/sim/status`、`POST /api/sim/modbus/start`、`POST /api/sim/modbus/stop`、`POST /api/sim/point`、`POST /api/sim/fault`、`POST /api/sim/ied`、`POST /api/sim/ied/point` | 模拟器状态、启停、置值、故障注入、MMS 点操作 |
+| 仿真 | `GET /api/sim/status`、`POST /api/sim/modbus/start`、`POST /api/sim/modbus/stop`、`POST /api/sim/point`、`POST /api/sim/fault`、`POST /api/sim/ied`、`POST /api/sim/ied/point` | 模拟器状态、启停、置值、故障注入、MMS 点操作（仅单进程基线内置；主站不注册该组接口） |
 | 报表 | `POST /api/reports/generate` | 生成测试报告 |
 | 拓扑 | `GET /api/topology/summary`、`GET /api/topology/stations`、`GET /api/topology/stations/<id>`、`GET /api/topology/stations/<id>/state`、`GET/POST /api/topology/devices`、`GET/PUT/DELETE /api/topology/devices/<id>`、`GET/PUT /api/topology/bindings`、`POST /api/topology/reload` | 拓扑查询、设备与绑定维护、热加载 |
 
@@ -534,7 +572,7 @@ curl -X POST http://127.0.0.1:18080/api/auth/login \
 
 ## 12. WebSocket 事件
 
-主站 `ws://127.0.0.1:18081`、前置机 `ws://127.0.0.1:18083`，消息为 JSON：
+主站 `ws://127.0.0.1:18081/ws` 推送实时事件；前置机 `18083` 为配置预留，当前未监听。消息为 JSON：
 
 | `type` | 说明 |
 |---|---|
@@ -563,7 +601,7 @@ curl -X POST http://127.0.0.1:18080/api/auth/login \
 | `audit` | 操作审计 |
 | `message_log` | 通道报文日志 |
 
-历史数据按 `db.historyDays` 保留（主站默认 30 天，前置机默认 7 天）。
+历史数据默认保存在 `data/master.db`。`db.historyDays` 为保留天数配置项（主站 30、前置机 7），当前版本尚未实现按天自动清理，需人工归档或自行扩展。数据库结构版本通过 SQLite `PRAGMA user_version` 管理（当前版本 `1`），程序启动时自动检查；数据库版本高于程序支持版本时会拒绝初始化历史库并记录错误。
 
 ---
 
@@ -582,7 +620,25 @@ build/package/
 └─ master/ psst-master.exe + config/master + web/dist + Qt 运行库 + run-master.bat
 ```
 
-交付启动顺序：`sim` → `fep` → `master`。
+交付启动顺序：`sim` → `fep` → `master`。打包脚本复制仓库内 `config/`，不会带上 `build/config/` 中运行期修改过的配置；如需保留现场配置，请先同步回仓库或使用备份脚本。
+
+### 14.1 备份与恢复
+
+```powershell
+# 源码方式运行时，数据在 build/data，需显式指定 -Root build
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\backup.ps1 -Root build -IncludeConfig
+
+# 恢复（会覆盖现有 data/config，需确认）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\restore.ps1 -Root build -BackupFile backup\psst-backup-20261213-210000.zip -IncludeConfig
+```
+
+备份文件默认输出到仓库下 `backup/psst-backup-<时间戳>.zip`（可通过 `-OutDir` 修改）。备份前应停止三个进程，避免 SQLite 写入不一致；恢复后重新按顺序启动并验证。若直接备份打包后的运行目录，把 `-Root` 指向该目录即可。
+
+### 14.2 日志与轮转
+
+- 日志目录：`logs/master`、`logs/fep`、`logs/sim`，文件为 `psst.log`。
+- 单文件达到 10MB 时自动轮转为 `psst.log.1`，仅保留 1 个历史文件；重启进程会继续追加当前日志。
+- 日志级别由各进程 `app.json` 的 `log.level` 控制（`debug` / `info` / `warn` / `error`）。
 
 ---
 
@@ -596,7 +652,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-all.ps1
 ```
 
 **Q2：构建时找不到 Qt / 编译器**
-修改 `scripts/build-all.ps1`、`scripts/build.ps1`、`scripts/package.ps1` 顶部的 `$QtDir`、`$MingwDir`、`$NodeDir` 为本机路径。
+设置环境变量 `PSST_QT_DIR`、`PSST_MINGW_DIR`、`PSST_NODE_DIR`，或在 `scripts/common.ps1` 中确认自动探测路径。安装 Qt 时需勾选 HttpServer 与 WebSockets 组件。
 
 **Q3：主站页面 404 或空白**
 确认 `web/dist/index.html` 存在；缺失时先执行前端构建，或重新运行 `build-all.ps1`。
@@ -633,10 +689,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-all.ps1
 
 | 文档 | 说明 |
 |---|---|
+| [`CHANGELOG.md`](CHANGELOG.md) | 版本更新记录 |
 | [`psst-prd.md`](psst-prd.md) | 产品需求文档 |
 | [`docs/design.md`](docs/design.md) | V1.1 单进程设计说明 |
 | [`docs/architecture-fep-master.md`](docs/architecture-fep-master.md) | 前置机 + 主站 + 模拟器架构设计 |
 | [`docs/iec61850-gateway-design.md`](docs/iec61850-gateway-design.md) | 61850 网关设计 |
+| [`docs/manual-user.md`](docs/manual-user.md) | 用户操作手册 |
+| [`docs/manual-maintenance.md`](docs/manual-maintenance.md) | 维护手册（部署、备份、故障排查） |
+| [`docs/config-reference.md`](docs/config-reference.md) | 配置参考手册（字段级） |
+| [`docs/data-dictionary.md`](docs/data-dictionary.md) | 点表、拓扑与数据库数据字典 |
+| [`docs/api-reference.md`](docs/api-reference.md) | HTTP API 与 WebSocket 接口文档 |
+| [`docs/api/openapi.yaml`](docs/api/openapi.yaml) | OpenAPI 3.0 规范 |
+| [`docs/test/m1-m7-acceptance.md`](docs/test/m1-m7-acceptance.md) | M1–M7 测试与验收记录 |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | 贡献指南 |
+| [`SECURITY.md`](SECURITY.md) | 安全说明与加固建议 |
+| [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | 第三方组件许可说明 |
 
 ---
 
@@ -644,27 +711,31 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-all.ps1
 
 已具备：
 
-- [x] 源码工程与 CMake 构建脚本
+- [x] 源码工程与 CMake 构建脚本（工具链路径可配置）
 - [x] 三进程架构设计与模块说明
 - [x] 默认配置与示例点表/拓扑数据
-- [x] 打包脚本与运行脚本
+- [x] 打包脚本、运行脚本、备份恢复脚本、口令哈希工具
 - [x] 本 README（架构、构建、运行、配置、协议、API）
+- [x] `LICENSE`（MIT）与 [第三方许可说明](THIRD_PARTY_NOTICES.md)
+- [x] 界面截图（`docs/screenshots/`，含自动抓取脚本）
+- [x] 用户操作手册、维护手册
+- [x] 配置参考手册、点表/拓扑/数据库数据字典
+- [x] HTTP API 与 WebSocket 接口文档、OpenAPI 规范
+- [x] M1–M7 测试与验收记录
+- [x] `CHANGELOG.md` 与版本标签
+- [x] 安全说明 `SECURITY.md`、贡献指南 `CONTRIBUTING.md`
+- [x] CI 构建工作流、`.gitattributes`、Issue/PR 模板
 
-建议补充（详见项目评估结论）：
+仍建议补充：
 
-- [ ] `LICENSE` 许可证与第三方依赖许可清单
-- [ ] 界面截图与演示动图
-- [ ] 用户操作手册、维护手册（安装、备份、恢复、升级）
-- [ ] 配置参考手册（字段级）与点表/拓扑数据字典
-- [ ] HTTP API / WebSocket 完整接口文档（OpenAPI 或 Markdown）
-- [ ] 测试报告与验收记录（按里程碑归档）
-- [ ] 发布说明 `CHANGELOG.md` 与版本标签
-- [ ] 安全说明（默认口令、明文密码、网络暴露面）
-- [ ] CI 构建与代码规范检查
-- [ ] `CONTRIBUTING.md` / `SECURITY.md`
+- [ ] 原始测试证据（日志、抓包、截图）归档到 `docs/test/evidence/`
+- [ ] 演示视频/动图
+- [ ] 安装包（MSI/Inno Setup）与发布包校验值
+- [ ] 代码静态扫描与单元测试
+- [ ] 真实环境（非演示）部署验收记录
 
 ---
 
 ## 19. 许可证
 
-本仓库暂未附带开源许可证。如需对外分发或商用，请先补充 `LICENSE` 并确认 Qt（LGPL/GPL/商业）与前端依赖的许可合规性。
+本项目以 [MIT License](LICENSE) 发布。第三方组件（Qt、Vue、Element Plus、ECharts 等）遵循其各自许可证，分发前请阅读 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，特别是 Qt 的 LGPL-3.0/商业许可义务。

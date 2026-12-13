@@ -1,7 +1,22 @@
 {
   "users": [
-    { "username": "admin", "password": "admin123", "role": "admin", "displayName": "系统管理员" },
-    { "username": "operator", "password": "op123", "role": "operator", "displayName": "测试操作员" },
-    { "username": "viewer", "password": "view123", "role": "viewer", "displayName": "浏览用户" }
+    {
+      "username": "admin",
+      "passwordHash": "pbkdf2-sha256$100000$HgTt2PS5i24qmX8iRS90ng==$JjOZPLtJW90OX2Zq//4QyYjrUW8I1AtX/JNn84pKGTc=",
+      "role": "admin",
+      "displayName": "系统管理员"
+    },
+    {
+      "username": "operator",
+      "passwordHash": "pbkdf2-sha256$100000$I43EtsxCpVkBQwMhZsr5Cw==$8Xh35CFhkXWiDNkfqIqDJkXFAmbO54dOmEEb8knwBE4=",
+      "role": "operator",
+      "displayName": "测试操作员"
+    },
+    {
+      "username": "viewer",
+      "passwordHash": "pbkdf2-sha256$100000$ekXUEZw0w6DmCoCM00G8CQ==$13ys5LO+bWRuny5snXC8shxz3jATKJDS9ZFmbCCK+Iw=",
+      "role": "viewer",
+      "displayName": "浏览用户"
+    }
   ]
 }
