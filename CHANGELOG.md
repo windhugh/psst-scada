@@ -7,8 +7,9 @@
 ### 新增
 
 - 三进程架构：装置模拟器 `psst-sim`、前置机 `psst-fep`、主站 `psst-master` 独立运行、独立配置、独立日志。
-- 装置模拟器：Modbus TCP 从站、MMS Mock（JSON 行协议）、私有帧（`AA55` + CRC16）三规约服务，支持点值设置与故障注入。
-- 前置机：Modbus / MMS Mock / 私有帧三规约并行采集，点表映射与工程量换算，IEC 104 服务端（总召、变化上送、死区抑制、品质与时标）。
+- 装置模拟器：Modbus TCP 从站、MMS Mock（JSON 行协议）、IEC 61850 MMS 服务端（最简 ISO-on-TCP 实现）、私有帧（`AA55` + CRC16）四规约服务，支持点值设置与故障注入。
+- 前置机：Modbus / MMS Mock / IEC 61850 / 私有帧四规约并行采集，点表映射与工程量换算，IEC 104 服务端（总召、变化上送、死区抑制、品质与时标）。
+- IEC 61850：模拟器在 102 端口提供 TPKT/COTP + MMS Initiate/Read/Write/GetNameList/Conclude，数据模型由 `app.json` 的 `iec61850.points[]` 定义；前置机新增 `iec61850` 通道，YK/YT 经 MMS Write 下发。
 - 主站：IEC 104 客户端、实时库、告警与 SOE、SQLite 历史归档、曲线、报表、报文监视、操作审计。
 - 电网拓扑：站 → 电压等级 → 间隔 → 一次设备 → 二次装置 → 点绑定五层模型，并查集计算母线带电状态，配置热加载。
 - Web 前端：登录、总览、通道配置、点表管理、主接线组态、电网拓扑、六遥操作、实时曲线、告警与SOE、报文监视器、仿真控制、测试报告。

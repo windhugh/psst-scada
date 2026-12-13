@@ -15,7 +15,7 @@
 | `config/points.csv` | 单进程 `psst` | 单进程演示点表 | 启动时读取；`POST /api/points/import` 可在运行期导入并写回文件；手工改文件需重启 |
 | `config/users.json` | 单进程 `psst` | 登录账号 | 修改后重启进程 |
 | `config/fep/app.json` | 前置机 `psst-fep` | 日志目录、数据库路径、IEC 104 服务端参数 | 修改后重启进程 |
-| `config/fep/channels.json` | 前置机 `psst-fep` | 装置侧采集通道（Modbus / MMS Mock / 私有帧） | 启动时读取；当前入口未启动 HTTP/API，手工修改需重启 |
+| `config/fep/channels.json` | 前置机 `psst-fep` | 装置侧采集通道（Modbus / MMS Mock / IEC 61850 / 私有帧） | 启动时读取；当前入口未启动 HTTP/API，手工修改需重启 |
 | `config/fep/points.csv` | 前置机 `psst-fep` | 前置机采集点表（含 `HR:`、`CO:` 引用） | 修改后重启进程 |
 | `config/fep/mapping.csv` | 前置机 `psst-fep` | 点号 → IEC 104 IOA/类型标识映射 | 修改后重启进程 |
 | `config/master/app.json` | 主站 `psst-master` | HTTP/WS/Web/数据库/采集/日志 | 修改后重启进程 |
@@ -26,7 +26,7 @@
 | `config/master/topology/equipment.json` | 主站 `psst-master` | 电气节点与一次设备 | 同上 |
 | `config/master/topology/devices.json` | 主站 `psst-master` | 二次装置 | 同上 |
 | `config/master/topology/bindings.csv` | 主站 `psst-master` | 装置与点的绑定 | 同上 |
-| `config/sim/app.json` | 装置模拟器 `psst-sim` | Modbus/MMS/私有帧监听地址与 HTTP 控制口 | 修改后重启进程 |
+| `config/sim/app.json` | 装置模拟器 `psst-sim` | Modbus/MMS/IEC 61850/私有帧监听地址与 HTTP 控制口 | 修改后重启进程 |
 
 > 进程入口差异：`psst-fep` 的 `main_fep.cpp` 只启动 IEC 104 服务端与采集驱动，未创建 `QHttpServer`/`WsHub`；`config/fep/app.json` 中的 `http`、`ws`、`web` 字段可被 `AppConfig` 读出，但当前入口未使用。`psst-master` 与单进程 `psst` 启动 HTTP + WebSocket；`psst-sim` 启动 HTTP 控制接口，不启动 WebSocket。
 
@@ -75,7 +75,7 @@
 | 单进程 `psst` | `config/app.json` | 18080 | 18081 | `data/psst.db` | 30 | `sim` |
 | 前置机 `psst-fep` | `config/fep/app.json` | 18082（当前未启动 HTTP） | 18083（当前未启动 WS） | `data/fep.db` | 7 | `iec104` |
 | 主站 `psst-master` | `config/master/app.json` | 18080 | 18081 | `data/master.db` | 30 | 无 |
-| 装置模拟器 `psst-sim` | `config/sim/app.json` | 18084 | 无 | 无 | 无 | `modbus`、`mms`、`privateFrame` |
+| 装置模拟器 `psst-sim` | `config/sim/app.json` | 18084 | 无 | 无 | 无 | `modbus`、`mms`、`iec61850`、`privateFrame` |
 
 ### 2.4 iec104 节（前置机）
 
@@ -99,7 +99,7 @@
 }
 ```
 
-### 2.5 modbus / mms / privateFrame 节（装置模拟器）
+### 2.5 modbus / mms / iec61850 / privateFrame 节（装置模拟器）
 
 | 字段 | 类型 | 默认值 | 取值范围/约束 | 说明 |
 |---|---|---|---|---|
@@ -108,6 +108,15 @@
 | `modbus.intervalMs` | int | `1000` | 毫秒 | 当前版本未读取，模拟量刷新固定 1000 ms |
 | `mms.host` | string | `127.0.0.1` | 合法 IPv4 | MMS Mock 行协议监听地址 |
 | `mms.port` | int | `11102` | 1–65535 | MMS Mock 端口 |
+| `iec61850.host` | string | `127.0.0.1` | 合法 IPv4 | 61850 MMS 服务端监听地址 |
+| `iec61850.port` | int | `102` | 1–65535 | 61850 MMS 端口（ISO-on-TCP） |
+| `iec61850.domain` | string | `TEMPLATE` | 非空 | MMS 逻辑设备域名 |
+| `iec61850.points[]` | array | 内置 8 点 | 见下表 | 最小数据模型：61850 对象 → 仿真寄存器/线圈 |
+| `iec61850.points[].ref` | string | 无 | 非空 | MMS itemId，如 `GGIO1$ST$Ind1$stVal` |
+| `iec61850.points[].type` | string | `float` | `boolean/float/int` | 数据类型 |
+| `iec61850.points[].source` | string | 无 | `HR:索引` / `CO:索引` | 映射到仿真保持寄存器或线圈 |
+| `iec61850.points[].scale` | number | `1.0` | 任意 | 读值乘以该系数；写值除以该系数 |
+| `iec61850.points[].writable` | bool | `false` | `true/false` | 是否允许 MMS Write（控制对象） |
 | `privateFrame.host` | string | `127.0.0.1` | 合法 IPv4 | 私有帧监听地址 |
 | `privateFrame.port` | int | `11103` | 1–65535 | 私有帧端口 |
 | `privateFrame.crc` | bool | `true` | `true/false` | 帧尾是否携带 CRC16 |
@@ -120,10 +129,19 @@
   "http": { "host": "0.0.0.0", "port": 18084 },
   "modbus": { "host": "127.0.0.1", "port": 15020, "intervalMs": 1000 },
   "mms": { "host": "127.0.0.1", "port": 11102 },
+  "iec61850": {
+    "host": "127.0.0.1", "port": 102, "domain": "TEMPLATE",
+    "points": [
+      { "ref": "MMXN1$MX$Amp$f", "type": "float", "source": "HR:0", "scale": 0.1 },
+      { "ref": "GGIO1$CO$SPC1$Oper", "type": "boolean", "source": "CO:1", "writable": true }
+    ]
+  },
   "privateFrame": { "host": "127.0.0.1", "port": 11103, "crc": true, "byteOrder": "little" },
   "log": { "dir": "logs/sim", "level": "info" }
 }
 ```
+
+> 内置最小 MMS 服务端仅实现 Initiate / Read / Write / GetNameList / Conclude，不支持报告、SCL 导入、文件服务与 GOOSE/SV。
 
 ## 3. channels.json
 
@@ -175,9 +193,9 @@
 | `mms` | MMS Mock 行协议主站采集 | 支持 | 不支持（工厂无该分支） | 不支持 |
 | `privateframe` | 私有帧主站采集 | 支持 | 不支持（工厂无该分支） | 不支持 |
 | `iec104` | IEC 104 客户端 | 不支持 | 支持 | 支持 |
-| `iec61850` | DL/T 860 仿真采集 | 不支持 | 支持（模拟驱动） | 支持（模拟驱动） |
+| `iec61850` | IEC 61850 MMS 采集/服务 | 支持（最简 MMS 客户端） | 不支持（主站仅 104） | 支持（模拟驱动） |
 
-> 主站配置 `config/master/channels.json` 实际只使用 `iec104`；前置机配置 `config/fep/channels.json` 使用 `modbus`、`mms`、`privateframe`。
+> 主站配置 `config/master/channels.json` 实际只使用 `iec104`；前置机配置 `config/fep/channels.json` 使用 `modbus`、`mms`、`iec61850`、`privateframe`。
 
 ### 3.4 extra 字段
 
@@ -189,6 +207,7 @@
 | `k` | int | `12` | `iec104`（主站通道） | 配置中保留；当前 `Iec104Master` 未读取，未生效 |
 | `w` | int | `8` | `iec104`（主站通道） | 配置中保留；当前 `Iec104Master` 未读取，未生效 |
 | `mock` | bool | 无 | `iec61850`（单进程演示） | 使用内置 DL/T 860 模拟驱动 |
+| `defaultDomain` | string | `TEMPLATE` | `iec61850`（前置机通道） | 点表 ref 未写域名时使用的默认逻辑设备 |
 
 `reportRcbs` 是数组，不是 `extra` 的成员。仓库示例：`["RPT_GGIO1", "RPT_MMXN1", "RPT_LPHD1"]`。
 
@@ -251,6 +270,7 @@ point_no,name,type,channel_id,protocol,ref,unit,scale,offset,limit_hh,limit_h,li
 | Modbus | `区域:地址[:数据类型[:字节序]]` | `HR:0:U16`、`CO:0`、`IR:2:S32:CDAB` | 区域见下表；数据类型默认 `U16`，字节序默认 `ABCD` |
 | Modbus（Modicon 编号） | 5 位编号 | `40001`、`30001`、`10001`、`00001` | 分别映射保持寄存器/输入寄存器/离散输入/线圈，地址从 0 开始 |
 | MMS Mock | `HR:索引` 或 `CO:索引` | `HR:0`、`CO:0` | 必须恰好两段；索引 ≥0 |
+| IEC 61850 | `[逻辑设备/]对象引用` | `TEMPLATE/MMXN1$MX$Amp$f`、`GGIO1$ST$Ind1$stVal` | 含 `/` 时前半段为域名，否则使用通道 `extra.defaultDomain`；对象引用需与模拟器 `iec61850.points[]` 一致 |
 | 私有帧 | `HR:索引` 或 `CO:索引` | `HR:4`、`CO:1` | 必须恰好两段；索引 ≥0 |
 | IEC 104（主站点表） | `IOA=地址[;后缀]` 或纯数字 | `IOA=1001`、`IOA=100`、`1001` | 解析时取 `IOA=` 后的数字，遇到 `;` 截断 |
 
@@ -614,7 +634,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\hash-password.ps1 -P
 |---|---|---|
 | `app.json` 的 HTTP/WS/Web/DB/日志 | 重启对应进程 | `AppConfig` 只读 |
 | `app.json` 的 `iec104` | 重启前置机 | `commonAddress/k/w/host/port` 启动时应用；`t1/t2/t3` 当前未生效 |
-| `app.json` 的 `modbus/mms/privateFrame` | 重启装置模拟器 | 端口、CRC、字节序启动时应用；`modbus.intervalMs` 未生效 |
+| `app.json` 的 `modbus/mms/iec61850/privateFrame` | 重启装置模拟器 | 端口、CRC、字节序、61850 数据模型均启动时应用；`modbus.intervalMs` 未生效 |
 | `channels.json` | 启动读取；或使用通道 API | 具备 HTTP 的进程支持 `start/stop/PUT`；`PUT` 会写回文件；手工改文件需重启 |
 | `points.csv` | 启动读取；或 `POST /api/points/import` | 导入接口会同步数据库并重启运行中的通道；手工改文件需重启 |
 | `mapping.csv` | 重启前置机 | 无热加载 |

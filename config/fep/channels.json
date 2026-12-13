@@ -35,6 +35,18 @@
       "retryMs": 5000,
       "enabled": true,
       "extra": { "crc": true, "byteOrder": "little" }
+    },
+    {
+      "id": "ch04",
+      "name": "装置模拟器 IEC 61850",
+      "protocol": "iec61850",
+      "host": "127.0.0.1",
+      "port": 102,
+      "timeoutMs": 2000,
+      "periodMs": 1000,
+      "retryMs": 5000,
+      "enabled": true,
+      "extra": { "defaultDomain": "TEMPLATE" }
     }
   ]
 }

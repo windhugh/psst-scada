@@ -20,6 +20,8 @@ add_library(psst_common STATIC
     src/common/PointTable.cpp
     src/common/iec104/Iec104Codec.h
     src/common/iec104/Iec104Codec.cpp
+    src/common/iec61850/MmsCodec.h
+    src/common/iec61850/MmsCodec.cpp
     src/common/PrivateFrameCodec.h
 )
 
@@ -100,6 +102,8 @@ add_executable(psst-fep
     src/driver/ModbusTcpMaster.cpp
     src/driver/MmsMockMaster.h
     src/driver/MmsMockMaster.cpp
+    src/driver/Iec61850Master.h
+    src/driver/Iec61850Master.cpp
     src/driver/PrivateFrameMaster.h
     src/driver/PrivateFrameMaster.cpp
 )
@@ -126,6 +130,8 @@ add_executable(psst-sim
     src/simulator/main_simulator.cpp
     src/simulator/MmsMockServer.h
     src/simulator/MmsMockServer.cpp
+    src/simulator/Iec61850Server.h
+    src/simulator/Iec61850Server.cpp
     src/simulator/PrivateFrameServer.h
     src/simulator/PrivateFrameServer.cpp
     src/sim/SimulationService.cpp

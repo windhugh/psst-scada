@@ -2,6 +2,21 @@
   "http": { "host": "0.0.0.0", "port": 18084 },
   "modbus": { "host": "127.0.0.1", "port": 15020, "intervalMs": 1000 },
   "mms": { "host": "127.0.0.1", "port": 11102 },
+  "iec61850": {
+    "host": "127.0.0.1",
+    "port": 102,
+    "domain": "TEMPLATE",
+    "points": [
+      { "ref": "MMXN1$MX$Amp$f", "type": "float", "source": "HR:0", "scale": 0.1 },
+      { "ref": "MMXN1$MX$Cur$f", "type": "float", "source": "HR:1", "scale": 0.1 },
+      { "ref": "MMXN1$MX$W$f", "type": "float", "source": "HR:2", "scale": 0.1 },
+      { "ref": "MMXN1$MX$Tmp$f", "type": "float", "source": "HR:3", "scale": 0.1 },
+      { "ref": "GGIO1$ST$Ind1$stVal", "type": "boolean", "source": "CO:0" },
+      { "ref": "GGIO1$ST$Ind2$stVal", "type": "boolean", "source": "HR:4" },
+      { "ref": "GGIO1$CO$SPC1$Oper", "type": "boolean", "source": "CO:1", "writable": true },
+      { "ref": "MMXN1$CO$APC1$Oper", "type": "float", "source": "HR:5", "writable": true }
+    ]
+  },
   "privateFrame": { "host": "127.0.0.1", "port": 11103, "crc": true, "byteOrder": "little" },
   "log": { "dir": "logs/sim", "level": "info" }
 }

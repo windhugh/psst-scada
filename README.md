@@ -20,8 +20,8 @@
 
 | 进程 | 可执行文件 | 角色 | 主要职责 |
 |---|---|---|---|
-| 装置模拟器 | `psst-sim.exe` | 装置侧 | Modbus TCP 从站、MMS Mock 服务端、私有帧服务端，支持点值设置与故障注入 |
-| 前置机 | `psst-fep.exe` | 采集/规约转换 | 多规约并行采集（Modbus / MMS Mock / 私有帧），归一化后通过 IEC 104 服务端上送 |
+| 装置模拟器 | `psst-sim.exe` | 装置侧 | Modbus TCP 从站、MMS Mock 服务端、IEC 61850 MMS 服务端、私有帧服务端，支持点值设置与故障注入 |
+| 前置机 | `psst-fep.exe` | 采集/规约转换 | 多规约并行采集（Modbus / MMS Mock / IEC 61850 / 私有帧），归一化后通过 IEC 104 服务端上送 |
 | 主站 | `psst-master.exe` | 监控中心 | IEC 104 客户端接入，实时库、告警/SOE、历史归档、曲线、报表、电网拓扑与 Web 展示 |
 | 单进程基线 | `psst.exe` | 参考实现 | V1.1 单进程版本，保留用于对照与回归 |
 | 104 探针 | `psst-104probe.exe` | 调试工具 | IEC 104 客户端探针，用于总召、遥控、链路层验收 |
@@ -43,9 +43,10 @@
 │ 装置 / 第三方模拟软件                      │
 │ Modbus TCP 从站 :15020                    │
 │ MMS Mock       :11102                    │
+│ IEC 61850 MMS  :102                      │
 │ 私有帧          :11103                    │
 └───────────────────┬──────────────────────┘
-                    │ Modbus / MMS Mock / 私有帧
+                    │ Modbus / MMS Mock / IEC 61850 / 私有帧
                     ▼
 ┌──────────────────────────────────────────┐
 │ 前置机 psst-fep.exe                       │
@@ -90,12 +91,13 @@
 
 - Modbus TCP 从站：保持寄存器 HR、线圈 CO，周期刷新。
 - MMS Mock 服务端：JSON 行协议，模拟 IED 读写访问。
+- IEC 61850 MMS 服务端（最简实现）：标准 ISO-on-TCP（TPKT/COTP + BER TLV），监听 `102`，支持 Initiate / Read / Write / GetNameList / Conclude，数据模型由 `app.json` 的 `iec61850` 段定义；不支持报告订阅、SCL 导入、文件服务、GOOSE/SV。
 - 私有帧服务端：`AA 55` 帧头，支持 CRC16 与大小端配置。
 - HTTP 控制接口：启停 Modbus、设置点值、注入通信超时/异常故障。
 
 ### 3.2 前置机 `psst-fep`
 
-- 三规约并行采集：Modbus TCP、MMS Mock、私有帧。
+- 四规约并行采集：Modbus TCP、MMS Mock、IEC 61850（最简 MMS 客户端）、私有帧。
 - 通道级配置：周期、超时、重试、启停、字节序、CRC。
 - 点表映射：原始引用 → 工程量 → 104 IOA / 类型 / 死区。
 - IEC 104 服务端：总召、变化上送、死区抑制、品质描述、CP56Time2a 时标。
@@ -177,12 +179,12 @@ SCADA/
 │  └─ iec61850-gateway-design.md   # 61850 网关设计
 ├─ scripts/                    # 构建、打包、运行脚本
 ├─ src/
-│  ├─ common/                  # 公共库：类型/JSON/日志/配置/点表/104 编解码/私有帧
+│  ├─ common/                  # 公共库：类型/JSON/日志/配置/点表/104 编解码/61850 MMS 编解码/私有帧
 │  ├─ core/                    # 实时库、历史库、告警、鉴权
-│  ├─ driver/                  # Modbus、104、MMS Mock、私有帧驱动
+│  ├─ driver/                  # Modbus、104、MMS Mock、IEC 61850、私有帧驱动
 │  ├─ fep/                     # 前置机：104 服务端、映射、存储、命令执行
 │  ├─ master/                  # 主站入口与拓扑服务
-│  ├─ simulator/               # 模拟器入口、MMS/私有帧服务端
+│  ├─ simulator/               # 模拟器入口、MMS/61850/私有帧服务端
 │  ├─ sim/                     # 仿真服务（Modbus 从站）
 │  ├─ api/                     # HTTP 路由、静态资源、WebSocket
 │  └─ tools/                   # 104 探针
@@ -200,7 +202,7 @@ SCADA/
 | 构建 | CMake ≥ 3.21、Ninja、MinGW 13.1（Qt 自带工具链） |
 | 前端 | Vue 3.5、Vue Router 4、Element Plus 2.9、ECharts 5、Vite 6 |
 | 存储 | SQLite（Qt SQL 驱动） |
-| 通信 | TCP/UDP、Modbus TCP、IEC 60870-5-104、自定义私有帧、HTTP、WebSocket |
+| 通信 | TCP/UDP、Modbus TCP、IEC 60870-5-104、IEC 61850 MMS（最简）、自定义私有帧、HTTP、WebSocket |
 
 ---
 
@@ -302,6 +304,7 @@ scripts\run-master.ps1   # 3. 主站
 | `psst-sim` | HTTP 控制 | `http://127.0.0.1:18084` | 模拟器控制接口 |
 | `psst-sim` | Modbus TCP 从站 | `127.0.0.1:15020` | 装置数据源 |
 | `psst-sim` | MMS Mock | `127.0.0.1:11102` | JSON 行协议 |
+| `psst-sim` | IEC 61850 MMS | `127.0.0.1:102` | ISO-on-TCP（TPKT/COTP），最简读/写 |
 | `psst-sim` | 私有帧 | `127.0.0.1:11103` | `AA55` 自定义帧 |
 
 ### 8.3 默认账号
@@ -356,6 +359,9 @@ run.bat
 | `modbus.host` / `modbus.port` | `127.0.0.1` / `15020` | Modbus 从站监听 |
 | `modbus.intervalMs` | `1000` | 数据刷新周期 |
 | `mms.host` / `mms.port` | `127.0.0.1` / `11102` | MMS Mock 监听 |
+| `iec61850.host` / `port` | `127.0.0.1` / `102` | IEC 61850 MMS 服务端监听 |
+| `iec61850.domain` | `TEMPLATE` | 61850 逻辑设备域名 |
+| `iec61850.points[]` | `ref/type/source/scale/writable` | 最小数据模型：对象引用映射到 HR/CO 索引 |
 | `privateFrame.host` / `port` | `127.0.0.1` / `11103` | 私有帧监听 |
 | `privateFrame.crc` / `byteOrder` | `true` / `little` | CRC 开关与字节序 |
 | `log.dir` / `log.level` | `logs/sim` / `info` | 日志 |
@@ -386,7 +392,7 @@ run.bat
 | 字段 | 说明 |
 |---|---|
 | `id` | 通道唯一标识，点表通过 `channel_id` 关联 |
-| `protocol` | 前置机：`modbus` / `mms` / `privateframe`；主站：`iec104` |
+| `protocol` | 前置机：`modbus` / `mms` / `iec61850` / `privateframe`；主站：`iec104` |
 | `host` / `port` | 装置或前置机地址 |
 | `timeoutMs` | 单次请求超时 |
 | `periodMs` | 采集周期 |
@@ -534,6 +540,44 @@ AA 55 | len(u16) | addr(u16) | func(u8) | data | crc16(u16)
 
 多字节字段按通道 `byteOrder` 配置解释（`little` / `big`），CRC 可通过 `crc` 开关关闭。
 
+### 10.5 IEC 61850（最简 MMS 实现）
+
+模拟器在 `102` 端口提供标准 ISO-on-TCP 的 MMS 服务端，前置机以 `iec61850` 协议通道接入，点表引用格式为 `[<LD>/]<LN>$<FC>$...`。
+
+| 能力 | 说明 |
+|---|---|
+| 传输层 | TPKT + COTP（CR/CC/DT/DR） |
+| MMS 服务 | Initiate、Read、Write、GetNameList、Conclude |
+| 数据模型 | `iec61850.domain` + `points[]`，示例对象 `MMXN1$MX$Amp$f`、`GGIO1$ST$Ind1$stVal`、`GGIO1$CO$SPC1$Oper` |
+| 数据类型 | boolean、float、int（float 按单精度编码） |
+| 控制 | `writable: true` 的对象支持 Write；YK/YT 从主站经 104 → 前置机 → MMS Write 下发 |
+
+最小数据模型示例（`config/sim/app.json`）：
+
+```json
+"iec61850": {
+  "host": "127.0.0.1", "port": 102, "domain": "TEMPLATE",
+  "points": [
+    { "ref": "MMXN1$MX$Amp$f", "type": "float", "source": "HR:0", "scale": 0.1 },
+    { "ref": "GGIO1$ST$Ind1$stVal", "type": "boolean", "source": "CO:0" },
+    { "ref": "GGIO1$CO$SPC1$Oper", "type": "boolean", "source": "CO:1", "writable": true }
+  ]
+}
+```
+
+前置机通道与点表引用：
+
+```json
+{ "id": "ch04", "protocol": "iec61850", "host": "127.0.0.1", "port": 102,
+  "extra": { "defaultDomain": "TEMPLATE" } }
+```
+
+```csv
+4001,母线电压A相(61850),YC,ch04,iec61850,TEMPLATE/MMXN1$MX$Amp$f,V,1,0,240,235,205,200,遥测,0
+```
+
+局限：不含 BRCB/URCB 报告、SCL/CID 模型导入、文件服务、GOOSE/SV，也不实现完整的 MMS 类型自描述（`GetVariableAccessAttributes`）；适用于教学演示与最小联调，不作为站控层一致性认证实现。
+
 ---
 
 ## 11. HTTP API
@@ -562,7 +606,7 @@ curl -X POST http://127.0.0.1:18080/api/auth/login \
 | 点表 | `GET /api/points`、`POST /api/points/import`、`GET /api/points/export`、`GET /api/realtime/snapshot` | 点表导入导出、实时快照 |
 | 控制 | `POST /api/control/yk/preset`、`POST /api/control/yk/execute`、`POST /api/control/yt` | 遥控预置/执行、遥调 |
 | 事件 | `GET /api/alarms`、`POST /api/alarms/<id>/ack`、`GET /api/soe`、`GET /api/history`、`GET /api/history/export`、`GET /api/messages`、`GET /api/audit` | 告警、SOE、历史、报文、审计 |
-| 仿真 | `GET /api/sim/status`、`POST /api/sim/modbus/start`、`POST /api/sim/modbus/stop`、`POST /api/sim/point`、`POST /api/sim/fault`、`POST /api/sim/ied`、`POST /api/sim/ied/point` | 模拟器状态、启停、置值、故障注入、MMS 点操作（仅单进程基线内置；主站不注册该组接口） |
+| 仿真 | `GET /api/sim/status`、`POST /api/sim/modbus/start`、`POST /api/sim/modbus/stop`、`POST /api/sim/iec61850/start`、`POST /api/sim/iec61850/stop`、`POST /api/sim/point`、`POST /api/sim/fault`、`POST /api/sim/ied`、`POST /api/sim/ied/point` | 模拟器状态、启停、置值、故障注入（独立模拟器 18084 提供；主站不注册该组接口） |
 | 报表 | `POST /api/reports/generate` | 生成测试报告 |
 | 拓扑 | `GET /api/topology/summary`、`GET /api/topology/stations`、`GET /api/topology/stations/<id>`、`GET /api/topology/stations/<id>/state`、`GET/POST /api/topology/devices`、`GET/PUT/DELETE /api/topology/devices/<id>`、`GET/PUT /api/topology/bindings`、`POST /api/topology/reload` | 拓扑查询、设备与绑定维护、热加载 |
 
@@ -679,7 +723,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-all.ps1
 | M2 | 抽离 IEC104 编解码库，实现前置机 104 服务端 | 完成 |
 | M3 | 死区上送、遥控预置/执行、命令执行器、断链置 IV | 完成 |
 | M4 | 主站 104 客户端、实时库、告警/SOE、历史、Web | 完成 |
-| M5 | 独立装置模拟器进程（Modbus / MMS Mock / 私有帧） | 完成 |
+| M5 | 独立装置模拟器进程（Modbus / MMS Mock / IEC 61850 / 私有帧） | 完成 |
 | M6 | 多规约并行采集与三进程跨进程联调 | 完成 |
 | M7 | 主站电网拓扑、SVG 组态、二次装置接入 | 完成 |
 

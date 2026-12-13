@@ -1087,12 +1087,14 @@ point_no,value,quality,timestamp
 
 | 方法 | 路径 | 请求 | 响应 data |
 |---|---|---|---|
-| GET | `/` | 无 | `service`、`modbusPort`、`mmsPort`、`privateFramePort` |
+| GET | `/` | 无 | `service`、`modbusPort`、`mmsPort`、`iec61850Port`、`privateFramePort` |
 | GET | `/api/sim/status` | 无 | 仿真状态（见下） |
 | POST | `/api/sim/modbus/start` | 无 | 同状态 |
 | POST | `/api/sim/modbus/stop` | 无 | 同状态 |
 | POST | `/api/sim/mms/start` | 无 | 同状态 |
 | POST | `/api/sim/mms/stop` | 无 | 同状态 |
+| POST | `/api/sim/iec61850/start` | 无 | 同状态（仅独立模拟器 `psst-sim`） |
+| POST | `/api/sim/iec61850/stop` | 无 | 同状态（仅独立模拟器 `psst-sim`） |
 | POST | `/api/sim/pf/start` | 无 | 同状态 |
 | POST | `/api/sim/pf/stop` | 无 | 同状态 |
 | POST | `/api/sim/point` | `{"address":0,"value":2215}` | 同状态；`address<0` 返回错误 |
@@ -1110,6 +1112,10 @@ point_no,value,quality,timestamp
 | `ied` | object | 独立模拟器无 IED 驱动时为空对象 |
 | `mmsRunning` | boolean | MMS Mock 服务状态 |
 | `mmsPort` | integer | MMS 端口 |
+| `iec61850Running` | boolean | IEC 61850 MMS 服务状态（仅独立模拟器） |
+| `iec61850Port` | integer | IEC 61850 MMS 端口（仅独立模拟器） |
+| `iec61850Domain` | string | 61850 逻辑设备域名（仅独立模拟器） |
+| `iec61850Objects` | integer | 61850 数据对象数量（仅独立模拟器） |
 | `privateFrameRunning` | boolean | 私有帧服务状态 |
 | `privateFramePort` | integer | 私有帧端口 |
 | `privateFrameCrc` | boolean | 私有帧 CRC 开关 |
@@ -1130,6 +1136,10 @@ point_no,value,quality,timestamp
     "ied": {},
     "mmsRunning": true,
     "mmsPort": 11102,
+    "iec61850Running": true,
+    "iec61850Port": 102,
+    "iec61850Domain": "TEMPLATE",
+    "iec61850Objects": 8,
     "privateFrameRunning": true,
     "privateFramePort": 11103,
     "privateFrameCrc": true,

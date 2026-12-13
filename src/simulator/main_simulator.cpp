@@ -2,6 +2,7 @@
 #include "common/Logger.h"
 #include "sim/SimulationService.h"
 #include "simulator/MmsMockServer.h"
+#include "simulator/Iec61850Server.h"
 #include "simulator/PrivateFrameServer.h"
 
 #include <QCoreApplication>
@@ -79,12 +80,12 @@ QString hostOf(const QJsonObject &root, const QString &section, const QString &f
 
 } // namespace
 
-// 装置模拟器进程：Modbus TCP / MMS Mock / 私有帧三个装置侧服务 + HTTP 控制接口
+// 装置模拟器进程：Modbus TCP / MMS Mock / IEC 61850 / 私有帧四个装置侧服务 + HTTP 控制接口
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("psst-sim"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("2.0.0-m6.1"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("2.0.0-m7"));
 
     QString error;
     const QString configPath = resolvePath(QStringLiteral("config/sim/app.json"));
@@ -107,12 +108,15 @@ int main(int argc, char *argv[])
     const bool pfLittle = pfOptions.value(QStringLiteral("byteOrder")).toString(
                               QStringLiteral("little")).compare(QLatin1String("big"),
                                                                 Qt::CaseInsensitive) != 0;
+    const QJsonObject iecOptions = configRoot.value(QStringLiteral("iec61850")).toObject();
+    const quint16 iecPort = quint16(iecOptions.value(QStringLiteral("port")).toInt(102));
 
     SimulationService sim(nullptr);
     MmsMockServer mms(&sim);
     PrivateFrameServer pf(&sim);
+    Iec61850Server iec(&sim);
 
-    const auto statusData = [&sim, &mms, &pf]() {
+    const auto statusData = [&sim, &mms, &pf, &iec]() {
         QJsonObject data = sim.status();
         data.insert(QStringLiteral("mmsRunning"), mms.isRunning());
         data.insert(QStringLiteral("mmsPort"), int(mms.port()));
@@ -120,16 +124,21 @@ int main(int argc, char *argv[])
         data.insert(QStringLiteral("privateFramePort"), int(pf.port()));
         data.insert(QStringLiteral("privateFrameCrc"), pf.crcEnabled());
         data.insert(QStringLiteral("privateFrameLittleEndian"), pf.littleEndian());
+        data.insert(QStringLiteral("iec61850Running"), iec.isRunning());
+        data.insert(QStringLiteral("iec61850Port"), int(iec.port()));
+        data.insert(QStringLiteral("iec61850Domain"), iec.domain());
+        data.insert(QStringLiteral("iec61850Objects"), iec.pointCount());
         return data;
     };
 
     QHttpServer server;
     server.route(QStringLiteral("/"), QHttpServerRequest::Method::Get,
-                 [modbusPort, mmsPort, pfPort](const QHttpServerRequest &) {
+                 [modbusPort, mmsPort, pfPort, iecPort](const QHttpServerRequest &) {
         return okResponse(QJsonObject{
             {QStringLiteral("service"), QStringLiteral("psst-sim")},
             {QStringLiteral("modbusPort"), int(modbusPort)},
             {QStringLiteral("mmsPort"), int(mmsPort)},
+            {QStringLiteral("iec61850Port"), int(iecPort)},
             {QStringLiteral("privateFramePort"), int(pfPort)}
         });
     });
@@ -158,6 +167,19 @@ int main(int argc, char *argv[])
     server.route(QStringLiteral("/api/sim/mms/stop"), QHttpServerRequest::Method::Post,
                  [&mms, &statusData](const QHttpServerRequest &) {
         mms.stop();
+        return okResponse(statusData());
+    });
+
+    server.route(QStringLiteral("/api/sim/iec61850/start"), QHttpServerRequest::Method::Post,
+                 [&iec, &statusData, &configRoot, iecPort, &iecOptions](const QHttpServerRequest &) {
+        iec.start(hostOf(configRoot, QStringLiteral("iec61850"), QStringLiteral("127.0.0.1")),
+                  iecPort, iecOptions);
+        return okResponse(statusData());
+    });
+
+    server.route(QStringLiteral("/api/sim/iec61850/stop"), QHttpServerRequest::Method::Post,
+                 [&iec, &statusData](const QHttpServerRequest &) {
+        iec.stop();
         return okResponse(statusData());
     });
 
@@ -211,10 +233,12 @@ int main(int argc, char *argv[])
     mms.start(hostOf(configRoot, QStringLiteral("mms"), QStringLiteral("127.0.0.1")), mmsPort);
     pf.start(hostOf(configRoot, QStringLiteral("privateFrame"), QStringLiteral("127.0.0.1")),
              pfPort, pfCrc, pfLittle);
+    iec.start(hostOf(configRoot, QStringLiteral("iec61850"), QStringLiteral("127.0.0.1")),
+              iecPort, iecOptions);
 
     PSST_LOG_INFO(QStringLiteral("HTTP 控制接口: http://127.0.0.1:%1/api/sim/status").arg(cfg.httpPort()));
-    PSST_LOG_INFO(QStringLiteral("装置侧服务: Modbus %1 / MMS Mock %2 / 私有帧 %3")
-                      .arg(modbusPort).arg(mmsPort).arg(pfPort));
+    PSST_LOG_INFO(QStringLiteral("装置侧服务: Modbus %1 / MMS Mock %2 / IEC61850 %3 / 私有帧 %4")
+                      .arg(modbusPort).arg(mmsPort).arg(iecPort).arg(pfPort));
     PSST_LOG_INFO(QStringLiteral("按 Ctrl+C 退出"));
 
     return app.exec();

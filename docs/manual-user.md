@@ -18,7 +18,7 @@
 
 | 进程 | 作用 | 默认端口 |
 | --- | --- | --- |
-| `psst-sim` 装置模拟器 | 模拟 Modbus TCP 从站、MMS Mock 服务、私有帧服务和装置侧 HTTP 控制接口 | HTTP 18084，Modbus TCP 15020，MMS Mock 11102，私有帧 11103 |
+| `psst-sim` 装置模拟器 | 模拟 Modbus TCP 从站、MMS Mock 服务、IEC 61850 MMS 服务、私有帧服务和装置侧 HTTP 控制接口 | HTTP 18084，Modbus TCP 15020，MMS Mock 11102，IEC 61850 102，私有帧 11103 |
 | `psst-fep` 前置机 | 采集装置数据，向主站提供 IEC 60870-5-104 服务 | IEC 104 服务端 2404 |
 | `psst-master` 主站 | 提供 Web 页面、实时数据、告警、历史、控制和拓扑功能 | HTTP 18080，WebSocket 18081 |
 
@@ -32,7 +32,7 @@ http://127.0.0.1:18080
 
 ### 2.2 数据流向
 
-1. 装置模拟器在 15020 端口提供 Modbus TCP 数据，在 11102/11103 端口提供模拟装置服务。
+1. 装置模拟器在 15020 端口提供 Modbus TCP 数据，在 11102/11103 端口提供 MMS Mock 与私有帧服务，在 102 端口提供最简 IEC 61850 MMS 服务。
 2. 前置机采集装置数据，并在 2404 端口以 IEC 104 服务端身份向主站上送。
 3. 主站作为 IEC 104 客户端连接前置机，把数据写入实时库，并通过 WebSocket 推送到浏览器页面。
 
@@ -279,7 +279,11 @@ curl.exe http://127.0.0.1:18084/api/sim/status
 curl.exe -X POST http://127.0.0.1:18084/api/sim/modbus/start
 curl.exe -X POST -H "Content-Type: application/json" -d '{"address":0,"value":2200}' http://127.0.0.1:18084/api/sim/point
 curl.exe -X POST -H "Content-Type: application/json" -d '{"fault":"timeout"}' http://127.0.0.1:18084/api/sim/fault
+curl.exe -X POST http://127.0.0.1:18084/api/sim/iec61850/stop
+curl.exe -X POST http://127.0.0.1:18084/api/sim/iec61850/start
 ```
+
+IEC 61850 MMS 服务默认监听 `127.0.0.1:102`，可在 `config/sim/app.json` 的 `iec61850` 段调整端口、域名与数据对象。前置机通过 `ch04`（`protocol: iec61850`）周期读取这些对象，并在主站点表中以 `4001`–`4008` 展示。该实现为最简演示，不含报告订阅与 SCL 模型导入。
 
 故障类型取值为 `none`、`timeout`、`exception`。注入故障后，主站应出现通道离线、数据无效或相关告警，这是预期的演示效果。
 
@@ -335,7 +339,7 @@ curl.exe -X POST -H "Content-Type: application/json" -d '{"fault":"timeout"}' ht
 3. 口令以 PBKDF2-HMAC-SHA256 哈希形式保存在 `config/users.json` 和 `config/master/users.json` 的 `passwordHash` 字段中。不要手工填写明文口令。
 4. 修改口令必须同时更新两份用户文件，并重启主站使配置生效。
 5. 不要把 18080 直接暴露到公网。远程访问应通过受控的 VPN、专线或带身份认证的反向代理。
-6. 前置机 2404、装置模拟器 15020/11102/11103/18084 等端口只应对可信网络开放。
+6. 前置机 2404、装置模拟器 15020/11102/11103/102/18084 等端口只应对可信网络开放。
 7. 不要通过聊天工具、邮件或工单明文传递口令、备份包和数据库文件。
 8. 操作日志、告警记录和报文可能包含账号、点号和控制命令，导出后应按敏感数据管理。
 9. 发现异常登录、异常遥控或未授权配置修改时，立即停止相关进程、保留日志和备份，并通知系统管理员。

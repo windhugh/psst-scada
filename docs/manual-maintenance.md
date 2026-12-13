@@ -8,14 +8,14 @@
 
 | 进程 | 可执行文件 | 主要职责 | 依赖 |
 | --- | --- | --- | --- |
-| 装置模拟器 | `psst-sim.exe` | 模拟 Modbus TCP 从站、MMS Mock 服务、私有帧服务和装置侧 HTTP 控制接口 | 无 |
-| 前置机 | `psst-fep.exe` | 通过 Modbus TCP、MMS Mock、私有帧采集装置数据，以 IEC 60870-5-104 服务端身份向主站上送 | 装置模拟器 |
+| 装置模拟器 | `psst-sim.exe` | 模拟 Modbus TCP 从站、MMS Mock 服务、IEC 61850 MMS 服务、私有帧服务和装置侧 HTTP 控制接口 | 无 |
+| 前置机 | `psst-fep.exe` | 通过 Modbus TCP、MMS Mock、IEC 61850、私有帧采集装置数据，以 IEC 60870-5-104 服务端身份向主站上送 | 装置模拟器 |
 | 主站 | `psst-master.exe` | IEC 104 客户端接入、实时库、告警/SOE、历史库、拓扑、Web 页面和 WebSocket 推送 | 前置机 |
 
 数据流：
 
 ```text
-psst-sim  --Modbus TCP 15020 / MMS 11102 / 私有帧 11103-->  psst-fep
+psst-sim  --Modbus TCP 15020 / MMS 11102 / IEC 61850 102 / 私有帧 11103-->  psst-fep
 psst-fep  --IEC 60870-5-104 2404-->  psst-master
 浏览器  --HTTP 18080 / WebSocket 18081-->  psst-master
 ```
@@ -36,6 +36,7 @@ psst-fep  --IEC 60870-5-104 2404-->  psst-master
 | `psst-sim` | HTTP 控制接口 | `0.0.0.0:18084` | `config/sim/app.json` → `http` | 仿真状态、置值、故障注入 |
 | `psst-sim` | Modbus TCP 从站 | `127.0.0.1:15020` | `config/sim/app.json` → `modbus` | 前置机采集入口 |
 | `psst-sim` | MMS Mock | `127.0.0.1:11102` | `config/sim/app.json` → `mms` | 模拟 DL/T 860 报告服务 |
+| `psst-sim` | IEC 61850 MMS | `127.0.0.1:102` | `config/sim/app.json` → `iec61850` | TPKT/COTP + MMS Initiate/Read/Write/GetNameList |
 | `psst-sim` | 私有帧 | `127.0.0.1:11103` | `config/sim/app.json` → `privateFrame` | 支持 CRC 和大小端配置 |
 | `psst`（单进程） | HTTP / WebSocket | `0.0.0.0:18080` / `0.0.0.0:18081` | `config/app.json` | 内置仿真和 Modbus 从站 15020 |
 
@@ -174,7 +175,7 @@ Test-NetConnection 127.0.0.1 -Port 18084
 
 预期日志：
 
-- 模拟器：`HTTP 控制接口: http://127.0.0.1:18084/api/sim/status`，`装置侧服务: Modbus ... / MMS Mock ... / 私有帧 ...`。
+- 模拟器：`HTTP 控制接口: http://127.0.0.1:18084/api/sim/status`，`装置侧服务: Modbus ... / MMS Mock ... / IEC61850 ... / 私有帧 ...`。
 - 前置机：`IEC104 服务端已监听 0.0.0.0:2404 公共地址=1`，各采集通道显示“在线”。
 - 主站：`HTTP 服务已启动`、`WebSocket 已监听 0.0.0.0:18081`、`已注册静态资源 N 个`。
 
@@ -251,7 +252,7 @@ CMake 在每次构建 `psst-master`、`psst-fep`、`psst-sim` 后，会把仓库
 | `config/fep/channels.json` | 装置侧采集通道，默认 3 个 |
 | `config/fep/points.csv` | 前置机装置侧点表 |
 | `config/fep/mapping.csv` | 点号到 104 IOA、信息类型、死区、量程的映射 |
-| `config/sim/app.json` | 模拟器 HTTP、Modbus、MMS、私有帧参数 |
+| `config/sim/app.json` | 模拟器 HTTP、Modbus、MMS、IEC 61850、私有帧参数 |
 | `config/app.json` | 单进程基线的 HTTP、WebSocket、数据库、日志、Modbus 从站 |
 | `config/users.json` | 单进程基线的账号文件 |
 
@@ -550,8 +551,8 @@ Get-Content build\logs\master\psst.log -Tail 100
 
 排查顺序：
 
-1. 前置机日志中三个采集通道是否在线：`ch01` Modbus、`ch02` MMS Mock、`ch03` 私有帧。
-2. 模拟器是否启动，15020、11102、11103 是否监听。
+1. 前置机日志中四个采集通道是否在线：`ch01` Modbus、`ch02` MMS Mock、`ch03` 私有帧、`ch04` IEC 61850。
+2. 模拟器是否启动，15020、11102、11103、102 是否监听。
 3. 主站是否启动通道，通道统计中的收报文数是否增长。
 4. 主站点表 `points.csv` 中 `ref` 的 IOA 是否与前置机 `mapping.csv` 的 `ioa` 一致。
 5. 点类型是否匹配，例如主站把遥信点配成遥测。
@@ -678,7 +679,7 @@ Test-Path build\data\master.db
 4. 主站只在本机使用时，把 `http.host` 改为 `127.0.0.1`。
 5. 需要对局域网开放时，用防火墙限制来源网段，不要直接暴露到公网。
 6. 远程访问应通过 VPN、专线或带身份认证的反向代理。使用 HTTPS 时同步配置 WebSocket 代理，否则实时推送会被浏览器拦截。
-7. 只对外开放主站页面端口。2404、15020、11102、11103、18084 应限制在可信网络内。
+7. 只对外开放主站页面端口。2404、15020、11102、11103、102、18084 应限制在可信网络内。
 8. 数据库、备份包、日志和账号文件应设置访问权限，避免普通用户读取。
 9. 主站启动日志会打印演示账号提示，生产环境应控制日志访问权限，并按敏感信息处理。
 10. 定期检查 `audit` 表中的登录、遥控、遥调和配置修改记录。

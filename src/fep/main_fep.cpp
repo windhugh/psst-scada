@@ -4,6 +4,7 @@
 
 #include "driver/ModbusTcpMaster.h"
 #include "driver/MmsMockMaster.h"
+#include "driver/Iec61850Master.h"
 #include "driver/PrivateFrameMaster.h"
 #include "fep/command/CommandExecutor.h"
 #include "fep/iec104/Iec104Server.h"
@@ -76,7 +77,7 @@ int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("psst-fep"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("2.0.0-m6.1"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("2.0.0-m7"));
 
     QString error;
     const QString configPath = resolvePath(QStringLiteral("config/fep/app.json"));
@@ -150,6 +151,8 @@ int main(int argc, char *argv[])
             driver = new ModbusTcpMaster(channel, channelPoints, &app);
         else if (channel.protocol == QLatin1String("mms"))
             driver = new MmsMockMaster(channel, channelPoints, &app);
+        else if (channel.protocol == QLatin1String("iec61850"))
+            driver = new Iec61850Master(channel, channelPoints, &app);
         else if (channel.protocol == QLatin1String("privateframe"))
             driver = new PrivateFrameMaster(channel, channelPoints, &app);
         if (!driver) {

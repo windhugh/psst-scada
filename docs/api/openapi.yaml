@@ -683,6 +683,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SimStatusResponse'
+  /api/sim/iec61850/start:
+    post:
+      tags: [仿真]
+      summary: 启动 IEC 61850 MMS 服务端
+      description: 仅独立模拟器 psst-sim（18084）提供，无鉴权；监听地址与数据模型来自 app.json 的 iec61850 段。
+      security: []
+      responses:
+        '200':
+          description: 仿真状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimStatusResponse'
+  /api/sim/iec61850/stop:
+    post:
+      tags: [仿真]
+      summary: 停止 IEC 61850 MMS 服务端
+      description: 仅独立模拟器 psst-sim（18084）提供，无鉴权。
+      security: []
+      responses:
+        '200':
+          description: 仿真状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimStatusResponse'
   /api/reports/generate:
     post:
       tags: [报表]
@@ -1476,6 +1502,14 @@ components:
         mmsRunning:
           type: boolean
         mmsPort:
+          type: integer
+        iec61850Running:
+          type: boolean
+        iec61850Port:
+          type: integer
+        iec61850Domain:
+          type: string
+        iec61850Objects:
           type: integer
         privateFrameRunning:
           type: boolean
